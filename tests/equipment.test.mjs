@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseEquipment,weaponSummary,transferableWeapon} from '../src/import/equipment.mjs';import {slots,validateProfiles} from '../src/store/profiles.mjs';const ru="Класс предмета: Одноручные мечи\nРедкость: Редкий\nПример\nМеч\n--------\nФизический урон: 80–120 (улучшено)\nУрон от молнии: 2-18\nШанс крит. попадания: 5,00%\nАтак в секунду: 1,25\n--------\nУровень предмета: 40\n--------\nДобавляет от 2 до 18 урона от молнии",en="Item Class: One Hand Swords\nRarity: Rare\nExample\nSword\n--------\nPhysical Damage: 80-120 (augmented)\nElemental Damage: 5-15 (augmented), 10-20 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.50\n--------\nItem Level: 35";
+test("RU header",()=>assert.equal((()=>parseEquipment(ru).base==="Меч"&&parseEquipment(ru).itemLevel===40)(),true));
+test("RU crit",()=>assert.equal((()=>parseEquipment(ru).crit===5&&parseEquipment(ru).aps===1.25)(),true));
+test("RU local mod retained",()=>assert.equal((()=>parseEquipment(ru).unparsed.some(x=>x.startsWith("Добавляет")))(),true));
+test("RU total dps",()=>assert.equal((()=>weaponSummary(parseEquipment(ru)).total===137.5)(),true));
+test("RU physical dps",()=>assert.equal((()=>weaponSummary(parseEquipment(ru)).physical===125)(),true));
+test("EN mixed types",()=>assert.equal((()=>parseEquipment(en).untypedElemental.length===2&&weaponSummary(parseEquipment(en)).total===187.5)(),true));
+test("untyped blocked",()=>assert.equal((()=>transferableWeapon(parseEquipment(en))===null)(),true));
+test("typed transfer",()=>assert.equal((()=>transferableWeapon(parseEquipment(ru)).lightning[1]===18)(),true));
+test("ambiguous duplicate",()=>assert.equal((()=>transferableWeapon(parseEquipment("Physical Damage: 10-20\nPhysical Damage: 30-40"))===null)(),true));
+test("malformed range",()=>assert.equal((()=>parseEquipment("Physical Damage: 30-20").damage.physical===null)(),true));
+test("mixed aggregate not doubled",()=>assert.equal((()=>weaponSummary(parseEquipment(en.replace("Critical Hit Chance","Fire Damage: 1-2\nCritical Hit Chance"))).total===null)(),true));
+test("no aps",()=>assert.equal((()=>weaponSummary(parseEquipment("Physical Damage: 10-20"))===null)(),true));
+test("defence parsed",()=>assert.equal((()=>parseEquipment("Armour: 120\nEvasion Rating: 50\nEnergy Shield: 15").defence.energyShield===15)(),true));
+test("valid profiles",()=>assert.equal((()=>validateProfiles({schema:1,active:"x",profiles:[{id:"x",name:"Тест",items:{set1main:ru}}]},slots).profiles.length===1)(),true));
+test("bad slot rejected",()=>assert.equal((()=>{try{validateProfiles({schema:1,active:"x",profiles:[{id:"x",name:"Тест",items:{unknown:ru}}]},slots);return false}catch{return true}})(),true));
+test("duplicate id rejected",()=>assert.equal((()=>{try{validateProfiles({schema:1,active:"x",profiles:[{id:"x",name:"Тест",items:{}},{id:"x",name:"Два",items:{}}]},slots);return false}catch{return true}})(),true));

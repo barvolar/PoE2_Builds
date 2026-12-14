@@ -9,7 +9,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const base='http://127.0.0.1:8765';
- await page.goto(base+'/index.html');await page.locator('#dps').waitFor();
+ await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#dps').textContent.trim()==='200');
  assert.equal((await page.locator('#dps').textContent()).trim(),'200');
  await page.goto(base+'/tree.html?node=2455');
  await page.waitForFunction(()=>document.querySelector('#name').textContent==='Attack Damage',{},{timeout:20000});
@@ -31,6 +31,14 @@ try{
  await page.selectOption('#build','eviscerate');await page.selectOption('#stage','swap');
  assert.match(await page.locator('#progress').textContent(),/Greentusk/);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#stage').value==='swap');
+ await page.goto(base+'/equipment.html');
+ await page.locator('#slotName').waitFor();
+ await page.locator('#clipboard').fill("Класс предмета: Одноручные мечи\nРедкость: Редкий\nПример\nМеч\n--------\nФизический урон: 80–120 (улучшено)\nУрон от молнии: 2-18\nШанс крит. попадания: 5,00%\nАтак в секунду: 1,25\n--------\nУровень предмета: 40\n--------\nДобавляет от 2 до 18 урона от молнии");
+ await page.locator('#save').click();
+ assert.match(await page.locator('#preview').textContent(),/137,5/);
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#clipboard').value.includes('Меч'));
+ await page.goto(base+'/planner.html');await page.locator('#gearWeapon option').nth(1).waitFor({state:'attached'});
+ await page.selectOption('#gearWeapon','set1main');assert.equal(await page.locator('#physicalMin').inputValue(),'80');assert.equal(await page.locator('#lightningMax').inputValue(),'18');
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}
