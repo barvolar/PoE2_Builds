@@ -1,7 +1,7 @@
 // Experimental direct-hit model; not GGG engine verified.
 export function skillCoefficient(skill,level,mode='base'){
  if(!skill||!Number.isInteger(level)||level<skill.minLevel||level>=skill.minLevel+skill.coefficients.length)throw Error("Уровень камня вне проверенной таблицы");
- const table=skill.id==='charged-slash'&&mode==='projectiles'?skill.projectileCoefficients:skill.coefficients;
+ const table=skill.id==='charged-slash'&&mode==='projectiles'?skill.projectileCoefficients:skill.id==='charged-slash'&&mode==='ready'?skill.readyCoefficients:skill.coefficients;
  if(!table||!Number.isFinite(table[level-skill.minLevel]))throw Error('Коэффициент режима неизвестен');
  return table[level-skill.minLevel]/100;
 }

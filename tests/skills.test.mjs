@@ -5,7 +5,7 @@ test("unknown level rejected",()=>assert.equal((()=>{try{skillCoefficient(by("cy
 test("worldcutter stage 3",()=>assert.equal((()=>close(skillDamage(by("worldcutter"),{...base,stage:3}).total,1160))(),true));
 test("charged slash conversion",()=>assert.equal((()=>{const r=skillDamage(by("charged-slash"),base);return close(r.components.physical,50.75)&&close(r.components.lightning,152.25)})(),true));
 test("charged slash dual",()=>assert.equal((()=>close(skillDamage(by("charged-slash"),{...base,dual:true}).total,142.1))(),true));
-test("ready dual",()=>assert.equal((()=>close(skillDamage(by("charged-slash"),{...base,dual:true,readied:true}).total,162.4))(),true));
+test("ready dual",()=>assert.equal((()=>close(skillDamage(by("charged-slash"),{...base,level:3,dual:true,readied:true}).total,46.4))(),true));
 test("eviscerate ramp",()=>assert.equal((()=>close(skillDamage(by("eviscerate"),{...base,hits:3,cycleTime:2}).dps,417.375))(),true));
 test("effective physical",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,effective:{physical:.5}}).total,28))(),true));
 test("crit and accuracy",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,hitChance:50,critChance:50}).total,42))(),true));

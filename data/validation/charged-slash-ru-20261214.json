@@ -94,8 +94,9 @@
   },
   "unknown": [
     "temporary buffs / recent kill state",
-    "reason for ready spin damage discrepancy",
-    "actual damage to enemies"
+    "actual damage to enemies",
+    "ready spin coefficients at other gem levels",
+    "exact attack time formatting"
   ],
   "withoutSupport": {
     "base": {
@@ -181,7 +182,7 @@
     "confidence": "visually inferred"
   },
   "reconstruction": {
-    "source": "weapon, armour, passive selection; comparison with per-type rounded model",
+    "source": "weapon, armour, passive selection, mode-specific client coefficient; rounded tooltip model",
     "cases": [
       {
         "support": false,
@@ -221,7 +222,8 @@
           "displayAPS": 1.58
         },
         "exact": true,
-        "tooltipDPS": 43.134
+        "displayedAverage": 27.3,
+        "tooltipDPS": null
       },
       {
         "support": false,
@@ -229,20 +231,20 @@
         "tip": {
           "ranges": {
             "physical": [
-              4,
-              6
+              3,
+              5
             ],
             "fire": [
               1,
-              4
+              3
             ],
             "cold": [
               0,
               0
             ],
             "lightning": [
-              12,
-              25
+              9,
+              18
             ],
             "chaos": [
               0,
@@ -250,18 +252,20 @@
             ]
           },
           "total": [
-            17,
-            35
+            13,
+            26
           ],
-          "average": 27.3
+          "average": 20.475
         },
         "timing": {
           "aps": 0.8268000000000001,
           "attackTime": 1.209482341557813,
           "displayAPS": 0.83
         },
-        "exact": false,
-        "tooltipDPS": 22.659
+        "exact": true,
+        "displayedAverage": 20.48,
+        "tooltipDPS": 17,
+        "observedDPS": 17
       },
       {
         "support": false,
@@ -301,7 +305,9 @@
           "displayAPS": 1.38
         },
         "exact": true,
-        "tooltipDPS": 34.0515
+        "displayedAverage": 24.68,
+        "tooltipDPS": 34.06,
+        "observedDPS": 34.06
       },
       {
         "support": true,
@@ -341,7 +347,9 @@
           "displayAPS": 1.58
         },
         "exact": true,
-        "tooltipDPS": 48.94050000000001
+        "displayedAverage": 30.98,
+        "tooltipDPS": null,
+        "observedDPS": null
       },
       {
         "support": true,
@@ -349,20 +357,20 @@
         "tip": {
           "ranges": {
             "physical": [
-              4,
-              6
+              3,
+              5
             ],
             "fire": [
               1,
-              4
+              3
             ],
             "cold": [
               0,
               0
             ],
             "lightning": [
-              14,
-              30
+              11,
+              22
             ],
             "chaos": [
               0,
@@ -370,18 +378,20 @@
             ]
           },
           "total": [
-            19,
-            40
+            15,
+            30
           ],
-          "average": 30.975
+          "average": 23.625
         },
         "timing": {
           "aps": 0.8268000000000001,
           "attackTime": 1.209482341557813,
           "displayAPS": 0.83
         },
-        "exact": false,
-        "tooltipDPS": 25.70925
+        "exact": true,
+        "displayedAverage": 23.63,
+        "tooltipDPS": 19.61,
+        "observedDPS": 19.61
       },
       {
         "support": true,
@@ -421,8 +431,34 @@
           "displayAPS": 1.38
         },
         "exact": true,
-        "tooltipDPS": 40.572
+        "displayedAverage": 29.4,
+        "tooltipDPS": 40.57,
+        "observedDPS": 40.57
       }
     ]
+  },
+  "gemClipboard": {
+    "level": 3,
+    "modes": {
+      "base": {
+        "coefficient": 79,
+        "speedFactor": 1.15,
+        "conversion": 0.75
+      },
+      "ready": {
+        "coefficient": 58,
+        "speedFactor": 0.6,
+        "conversion": 0.75,
+        "cannotShock": true
+      },
+      "projectiles": {
+        "coefficient": 73,
+        "conversion": 1,
+        "projectiles": 5,
+        "cannotShock": true,
+        "chains": 3
+      }
+    },
+    "source": "Russian client 2026-12-14"
   }
 }
