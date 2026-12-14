@@ -1,0 +1,37 @@
+import {inspectTree} from '../data/inspect-tree.mjs';
+import {buildGraph,toggleNode,restoreSelection} from './graph.mjs';
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+const manifest=await fetch('./data/sources/passive-tree.json').then(r=>{if(!r.ok)throw Error('Нет манифеста');return r.json()});
+let raw,graph,selected=new Set(),focus=null,scale=.12,ox=0,oy=0,W=0,H=0,drag=null,query='',budget=120,verified=false;
+const key=()=> 'poe2-tree:'+manifest.commit+':'+graph.classIndex;
+const report=s=>$('status').textContent=s;
+const plain=s=>String(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g,'$2').replace(/\[([^\]]+)\]/g,'$1');
+const save=()=>{if(!verified||!graph)return;try{localStorage.setItem(key(),JSON.stringify({selected:[...selected],budget}))}catch{}};
+function resize(){const r=canvas.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+new ResizeObserver(resize).observe(canvas);
+function center(n,s){scale=s;ox=W/2-n.x*scale;oy=H/2-n.y*scale;draw()}
+function fit(){if(!graph)return;const a=[...graph.nodes.values()],xs=a.map(n=>n.x),ys=a.map(n=>n.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);center({x:(minX+maxX)/2,y:(minY+maxY)/2},Math.min((W-40)/Math.max(1,maxX-minX),(H-40)/Math.max(1,maxY-minY)))}
+function rad(n){return Math.max(2.2,Math.min(13,(n.kind==='start'?95:n.kind==='keystone'?75:n.kind==='notable'?55:35)*scale))}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#111719';ctx.fillRect(0,0,W,H);if(!graph)return;
+ const pos=n=>[n.x*scale+ox,n.y*scale+oy],active=id=>id===graph.start||selected.has(id);
+ for(const on of [false,true]){ctx.beginPath();for(const [id,n] of graph.nodes)for(const to of n.links){if(id>=to||Boolean(active(id)&&active(to))!==on)continue;const [x,y]=pos(n),[x2,y2]=pos(graph.nodes.get(to));if((x<-20&&x2<-20)||(x>W+20&&x2>W+20)||(y<-20&&y2<-20)||(y>H+20&&y2>H+20))continue;ctx.moveTo(x,y);ctx.lineTo(x2,y2)}ctx.strokeStyle=on?'#e7bb67':'#394446';ctx.lineWidth=on?2:1;ctx.stroke()}
+ for(const [id,n] of graph.nodes){const [x,y]=pos(n);if(x<-20||y<-20||x>W+20||y>H+20)continue;ctx.beginPath();ctx.arc(x,y,rad(n),0,Math.PI*2);ctx.fillStyle=active(id)?'#e5b66b':query&&matches(n)?'#8bd9ae':n.kind==='keystone'?'#9b7958':n.kind==='notable'?'#7b8a8b':n.kind==='socket'?'#85649b':'#354448';ctx.fill();ctx.strokeStyle=id===focus?'#fff':active(id)?'#ffe3aa':'#899699';ctx.lineWidth=id===focus?2:1;ctx.stroke()}}
+function zoom(f,x=W/2,y=H/2){const next=Math.max(.012,Math.min(.8,scale*f));ox=x-(x-ox)*next/scale;oy=y-(y-oy)*next/scale;scale=next;draw()}
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
+canvas.addEventListener('pointerdown',e=>{if(!graph||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox,oy,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;if(drag.moved){ox=drag.ox+dx;oy=drag.oy+dy;draw()}});
+canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved)return;const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;let best=null,dist=Infinity;for(const [id,n] of graph.nodes){const d=Math.hypot(n.x*scale+ox-x,n.y*scale+oy-y);if(d<=rad(n)+5&&d<dist){best=id;dist=d}}if(best)selectNode(best)});
+function selectNode(id){focus=id;update();draw()}
+function update(){if(!graph)return;$('points').textContent=selected.size+' / '+budget;const n=graph.nodes.get(focus);$('name').textContent=n?plain(n.name):'Пассивка';$('node').textContent=n?('ID '+n.id+(n.overrideId!==null?' • классовая версия '+n.overrideId:'')+'\n'+n.stats.map(plain).join('\n')):'Выбери узел.';$('toggle').disabled=!n||n.id===graph.start;$('toggle').textContent=selected.has(focus)?'Убрать очко':'Распределить'}
+function matches(n){return (plain(n.name)+' '+n.stats.map(plain).join(' ')+' '+n.id).toLowerCase().includes(query)}
+function search(){query=$('search').value.trim().toLowerCase();$('matches').replaceChildren();if(graph&&query){const hits=[...graph.nodes.values()].filter(matches);for(const n of hits.slice(0,60)){const b=document.createElement('button');b.textContent=plain(n.name)+' · '+n.id;b.onclick=()=>{center(n,Math.max(scale,.16));selectNode(n.id)};$('matches').append(b)}const s=document.createElement('small');s.textContent='Найдено: '+hits.length;$('matches').append(s)}draw()}
+function switchClass(){graph=buildGraph(raw,Number($('klass').value));selected=new Set();budget=120;focus=graph.start;let saved=null;if(verified)try{saved=JSON.parse(localStorage.getItem(key())||'null')}catch{}if(saved&&Number.isInteger(saved.budget)&&saved.budget>=0&&saved.budget<=300){budget=saved.budget;selected=restoreSelection(graph,saved.selected,budget)||new Set()}$('budget').value=budget;center(graph.nodes.get(graph.start),.16);search();update();report(graph.className+' · '+graph.nodes.size+' обычных узлов · '+(verified?'снимок проверен':'локальный файл не подтверждён, сохранение отключено'))}
+async function load(bytes){const prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\0');const all=new Uint8Array(prefix.length+bytes.byteLength);all.set(prefix);all.set(new Uint8Array(bytes),prefix.length);let hash=null;try{hash=[...new Uint8Array(await crypto.subtle.digest('SHA-1',all))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}if(hash!==manifest.gitBlobSha||bytes.byteLength!==manifest.bytes)throw Error('JSON не соответствует закреплённому снимку GGG.');const data=JSON.parse(new TextDecoder().decode(bytes));inspectTree(data);raw=data;verified=true;$('klass').replaceChildren();raw.classes.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.name;$('klass').append(o)});$('klass').value=String(raw.classes.findIndex(c=>c.name==='Duelist'));switchClass()}
+$('klass').onchange=switchClass;$('search').oninput=search;$('budget').onchange=()=>{const v=Number($('budget').value);if(!graph||!Number.isInteger(v)||v<selected.size||v>300||v<0){$('budget').value=budget;return}budget=v;save();update()};
+$('toggle').onclick=()=>{if(!graph||!focus)return;const r=toggleNode(graph,selected,focus,budget);if(!r.ok){report(r.reason);return}selected=r.selected;save();update();draw();report('Изменения сохранены локально')};
+$('reset').onclick=()=>{if(graph&&confirm('Сбросить выбранные пассивки текущего класса?')){selected.clear();save();update();draw()}};
+$('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('home').onclick=()=>{if(graph)center(graph.nodes.get(graph.start),.16)};$('fit').onclick=fit;
+$('file').onchange=async()=>{try{const f=$('file').files[0];if(f)await load(await f.arrayBuffer())}catch(e){report(e.message)}};
+resize();
+try{let response=await fetch('./data/generated/passive-tree.json');if(!response.ok)response=await fetch('https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/'+manifest.commit+'/'+manifest.file);if(!response.ok)throw Error('Не удалось загрузить дерево');await load(await response.arrayBuffer())}catch(e){report(e.message+' • Выбери официальный JSON вручную или запусти npm run sync:tree.')}

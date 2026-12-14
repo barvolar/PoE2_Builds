@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {inspectTree} from '../src/data/inspect-tree.mjs';
+import {buildGraph,reachable,toggleNode,restoreSelection} from '../src/tree/graph.mjs';
+let raw;try{raw=JSON.parse(await readFile(new URL('../data/generated/passive-tree.json',import.meta.url),'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+const stats=raw?inspectTree(raw):null,graphs=raw?raw.classes.map((_,i)=>buildGraph(raw,i)):[],duel=graphs[3];
+test("real counts", {skip:!raw},()=>assert.equal((()=>stats.nodes===5592&&stats.classes===12)(),true));
+test("duelist start", {skip:!raw},()=>assert.equal((()=>duel.start==="50986")(),true));
+test("class override", {skip:!raw},()=>assert.equal((()=>duel.nodes.get("2455").name==="Attack Damage"&&duel.nodes.get("2455").skill===59974)(),true));
+test("other class start excluded", {skip:!raw},()=>assert.equal((()=>!duel.nodes.has("54447"))(),true));
+test("mastery excluded", {skip:!raw},()=>assert.equal((()=>!duel.nodes.has("240"))(),true));
+test("ascendancy excluded", {skip:!raw},()=>assert.equal((()=>!duel.nodes.has("39383"))(),true));
+test("locked node excluded", {skip:!raw},()=>assert.equal((()=>!duel.nodes.has("479"))(),true));
+test("all class graphs", {skip:!raw},()=>assert.equal((()=>graphs.every(g=>g.nodes.has(g.start)&&g.nodes.get(g.start).links.size>0))(),true));
+test("edges symmetric", {skip:!raw},()=>assert.equal((()=>graphs.every(g=>[...g.nodes].every(([id,n])=>[...n.links].every(to=>g.nodes.get(to).links.has(id)))))(),true));
+test("allocate neighbour", {skip:!raw},()=>assert.equal((()=>toggleNode(duel,new Set(),[...duel.nodes.get(duel.start).links][0],1).ok)(),true));
+test("budget", {skip:!raw},()=>assert.equal((()=>!toggleNode(duel,new Set(),[...duel.nodes.get(duel.start).links][0],0).ok)(),true));
+test("reject disconnected", {skip:!raw},()=>assert.equal((()=>!toggleNode(duel,new Set(),"2455",100).ok)(),true));
+test("restore disconnected", {skip:!raw},()=>assert.equal((()=>restoreSelection(duel,["2455"],100)===null)(),true));
+test("restore connected", {skip:!raw},()=>assert.equal((()=>restoreSelection(duel,[[...duel.nodes.get(duel.start).links][0]],1)?.size===1)(),true));
+test("reject cut", {skip:false},()=>assert.equal((()=>{const g={start:"a",nodes:new Map([["a",{links:new Set(["b"])}],["b",{links:new Set(["a","c"])}],["c",{links:new Set(["b"])}]])};return !toggleNode(g,new Set(["b","c"]),"b",5).ok})(),true));
+test("allow leaf removal", {skip:false},()=>assert.equal((()=>{const g={start:"a",nodes:new Map([["a",{links:new Set(["b"])}],["b",{links:new Set(["a","c"])}],["c",{links:new Set(["b"])}]])};return toggleNode(g,new Set(["b","c"]),"c",5).selected.size===1})(),true));
