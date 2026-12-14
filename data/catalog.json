@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "gameVersion": null,
+  "status": "unverified",
+  "builds": [
+    {
+      "id": "cyclone-worldcutter",
+      "name": "Cyclone / Worldcutter",
+      "source": "https://mobalytics.gg/poe-2/builds/cyclone-worldcutter-duelist-league-starter",
+      "stages": [],
+      "status": "pending-data"
+    },
+    {
+      "id": "eviscerate",
+      "name": "Eviscerate",
+      "source": null,
+      "stages": [],
+      "status": "pending-data"
+    }
+  ],
+  "skills": [],
+  "items": [],
+  "passiveTree": null
+}

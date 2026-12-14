@@ -1,0 +1,11 @@
+import {calculateAttack} from './engine/attack.mjs';
+import {parseWeapon} from './import/weapon.mjs';
+const fields=[["min","Минимум урона",80],["max","Максимум урона",120],["aps","Эффективные атаки в секунду",2],["coefficient","Коэффициент навыка, %",100],["increased","Суммарный Increased, %",0],["more","Итоговый More, %",100],["critChance","Критический шанс, %",0],["critMultiplier","Множитель крита, %",200],["hitChance","Шанс попадания, %",100],["effectiveDamageFactor","Доля урона после защиты, ×",1]];
+const get=id=>document.getElementById(id);
+let saved={};try{saved=JSON.parse(localStorage.getItem('poe2-foundation-v1')||'{}')||{}}catch{}
+const state={};
+for(const [id,title,initial] of fields){const label=document.createElement('label');label.textContent=title;const field=document.createElement('input');field.type='number';field.step='any';field.id=id;field.value=Number.isFinite(saved[id])?saved[id]:initial;label.append(field);get('inputs').append(label);state[id]=field;field.addEventListener('input',refresh)}
+if(['cyclone-worldcutter','eviscerate'].includes(saved.build))get('build').value=saved.build;
+get('build').addEventListener('change',refresh);
+function refresh(){const input=Object.fromEntries(Object.entries(state).map(([id,f])=>[id,f.value.trim()===''?NaN:Number(f.value)]));try{const result=calculateAttack(input);get('dps').textContent=result.dps.toLocaleString('ru-RU',{maximumFractionDigits:2});get('detail').textContent='Средний успешный удар: '+result.averageHit.toFixed(2)+' · С учётом промахов за атаку: '+result.expectedPerAttack.toFixed(2);get('error').textContent='';try{localStorage.setItem('poe2-foundation-v1',JSON.stringify({...input,build:get('build').value}))}catch{}}catch(e){get('error').textContent=e.message;get('dps').textContent='—';get('detail').textContent=''}}
+get('parse').addEventListener('click',()=>{const r=parseWeapon(get('item').value);if(r.physical){state.min.value=r.physical.min;state.max.value=r.physical.max}if(r.aps!==null)state.aps.value=r.aps;if(r.critChance!==null)state.critChance.value=r.critChance;get('parsed').textContent='Распознано: '+JSON.stringify({physical:r.physical,aps:r.aps,critChance:r.critChance},null,2)+'\nНераспознанные строки (не учтены в DPS):\n'+r.unparsed.join('\n');refresh()});refresh();
