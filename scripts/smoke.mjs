@@ -50,8 +50,23 @@ try{
  await page.locator('#useTree').uncheck();
  assert.match(await page.locator('#result').textContent(),/56 DPS модели/);
  const forbidden=await page.request.get(base+'/.git/config');assert.equal(forbidden.status(),404);
+ // Make the UI test deterministic; actual external artwork URLs are verified separately.
+ await page.route('https://cdn.poe2db.tw/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'}));
  await page.goto(base+'/builder.html');await page.locator('#profile option').first().waitFor({state:'attached'});
  await page.locator('#demo').click();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('30,98'));
+ await page.locator('[data-tab="gear"]').click();
+ assert.equal(await page.locator('#slots .item-art').count(),5);
+ assert.equal(await page.locator('#slots .slot-symbol').count(),0);
+ await page.waitForFunction(()=>[...document.querySelectorAll('#slots .item-art')].every(i=>i.complete&&i.naturalWidth>0));
+ await page.locator('#slots .slot-main').click();
+ assert.match(await page.locator('#clipboard').inputValue(),/Ржавый длинный меч/);
+ await page.selectOption('#gearSet','2');
+ assert.equal(await page.locator('#slots .slot-main .item-art').count(),0);
+ await page.selectOption('#gearSet','1');
+ assert.equal(await page.locator('#slots .item-art').count(),5);
+ await page.locator('#showPriority').check();assert.equal(await page.locator('#gearPriority').isVisible(),true);
+ await page.locator('#showPriority').uncheck();
+ 
  await page.locator('[data-tab="skills"]').click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
  await page.selectOption('#mode','projectiles');assert.match(await page.locator('#metrics').textContent(),/29,4/);
  await page.locator('#clone').click();await page.locator('#support').uncheck();assert.match(await page.locator('#metrics').textContent(),/24,68/);
