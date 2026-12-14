@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "source": "https://github.com/grindinggear/poe2-skilltree-export",
+  "gameVersion": "1.0.0 preview",
+  "published": "2026-12-11",
+  "commit": "73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18",
+  "file": "data.json",
+  "gitBlobSha": "6f16e7be770d4de3afacd0962a3177099e817019",
+  "bytes": 5332408,
+  "policy": "https://www.pathofexile.com/developer/docs/data",
+  "localPath": "data/generated/passive-tree.json"
+}

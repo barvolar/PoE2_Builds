@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {milestones,normalizeVersionGroups,copyVersion,sortVersions} from '../src/store/build-versions.mjs';
+import {validateWorkspace} from '../src/store/workspace.mjs';
+import {slots} from '../src/store/profiles.mjs';
+const catalog=JSON.parse(await readFile(new URL('../data/catalog.json',import.meta.url)));
+const template=JSON.parse(await readFile(new URL('../data/presets/verified-starter.json',import.meta.url)));
+const legacy={schema:1,treeCommit:'fixture',active:template.id,profiles:[template,{...template,id:'other',build:'cyclone-worldcutter',name:'Other',stage:'act4'}]};
+test('migration preserves active ID, skills, equipment and real trees; guide and stage remain separate',()=>{
+ const w=validateWorkspace(legacy,slots,catalog.skills);
+ assert.equal(w.active,legacy.active);
+ assert.equal(w.buildGroups.length,2);
+ assert.equal(w.profiles[1].milestone,'act4');
+ assert.equal(w.profiles[0].characterLevel,null);
+ assert.deepEqual(w.profiles[0].nodes,template.nodes);
+ assert.deepEqual(w.profiles[0].items,template.items);
+ assert.equal(w.profiles[0].skillSetup.sets.set1.groups[0].settings.level,template.level);
+ assert.deepEqual(validateWorkspace(w,slots,catalog.skills),w);
+});
+test('new snapshot has independent item, skill, ascendancy and configuration data without guessing a character level',()=>{
+ const {profiles:[a]}=validateWorkspace(legacy,slots,catalog.skills);
+ a.ascNodes=['3731'];a.ascendancy='Duelist2';
+ a.skillSetup.sets.set1.groups[0].settings.hit=95;
+ const b=copyVersion(a,'act-5','Акт 5','act5',catalog);
+ b.items.set1main='modified';
+ b.skillSetup.sets.set1.groups[0].settings.hit=32;
+ b.nodes.push('10');b.ascNodes.push('20');
+ assert.equal(b.groupId,a.groupId);
+ assert.equal(b.characterLevel,null);
+ assert.equal(b.stage,'act5');
+ assert.equal(a.stage,'act1');
+ assert.equal(a.skillSetup.sets.set1.groups[0].settings.hit,95);
+ assert.equal(a.items.set1main,template.items.set1main);
+ assert.deepEqual(a.nodes,template.nodes);
+ assert.deepEqual(a.ascNodes,['3731']);
+ assert.deepEqual(sortVersions([b,a]).map(x=>x.milestone),['act1','act5']);
+ assert.deepEqual(milestones.slice(0,6).map(x=>x[0]),['act1','act2','act3','act4','act5','act6']);
+});
+test('rejects broken group references, invisible empty builds, and invalid stage or level',()=>{
+ const w=validateWorkspace(legacy,slots,catalog.skills);
+ const check=(patch,re)=>assert.throws(()=>normalizeVersionGroups(w.buildGroups,[{...w.profiles[0],...patch},w.profiles[1]]),re);
+ check({groupId:'missing'},/отсутствующий билд/);
+ check({milestone:'interlude'},/этап/);
+ check({characterLevel:101},/1 до 100/);
+ assert.throws(()=>normalizeVersionGroups([...w.buildGroups,{id:'empty',name:'Empty'}],w.profiles),/хотя бы одна версия/);
+});

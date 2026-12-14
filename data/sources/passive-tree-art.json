@@ -1,0 +1,29 @@
+{
+  "commit": "73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18",
+  "files": {
+    "skills.json": [
+      192294,
+      "ce294893f5d2384677f3c352fe0e1208e20ad6eb"
+    ],
+    "skills.webp": [
+      531698,
+      "ca30bbce1cc6c39379c9ffff4d8d17459529c74b"
+    ],
+    "skills-disabled.json": [
+      193935,
+      "360fced8bf448d80f4ec4a27a4d100457bd84458"
+    ],
+    "skills-disabled.webp": [
+      350804,
+      "e5521c8b5cc6f7e75aac117fc138a0be29fcb56e"
+    ],
+    "frame.json": [
+      8030,
+      "e4792788b91fc3176444b0cc2caf5da00270702e"
+    ],
+    "frame.webp": [
+      92112,
+      "34a416b7cfc6e0740714fcc68519b5d5dd1d0d06"
+    ]
+  }
+}

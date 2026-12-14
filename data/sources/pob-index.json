@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+  "version": "0.25.0",
+  "commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
+  "gameSeries": "1.0",
+  "files": {
+    "src/Data/Bases/amulet.lua": {
+      "bytes": 10894,
+      "sha256": "2ea3ac3f7a8ea9e3c2b2ee28c1a178100603363cee691d93e3707f7f1e48566a"
+    },
+    "src/Data/Bases/axe.lua": {
+      "bytes": 12299,
+      "sha256": "41c3fa0f25961bfffe869b660b536225590d10d40506a1c91b605786ed26a926"
+    },
+    "src/Data/Bases/belt.lua": {
+      "bytes": 7765,
+      "sha256": "5b000c6e53e5fcfec186e7c8d2105261e10b3682650c5097579be1da0b20e58e"
+    },
+    "src/Data/Bases/body.lua": {
+      "bytes": 170556,
+      "sha256": "ba94af9bd79b56200c069f6de11b21673e927e4aecd17a6e9f821d803a3cf109"
+    },
+    "src/Data/Bases/boots.lua": {
+      "bytes": 75618,
+      "sha256": "1584d0fe50437f6b50a49a3d911639c9956d7ac4ce0ff6912c38abc3c61ec290"
+    },
+    "src/Data/Bases/bow.lua": {
+      "bytes": 16532,
+      "sha256": "91a1fea2faf09b26455c80d86611481da4718b78ef552d2902f59da7910e7d10"
+    },
+    "src/Data/Bases/claw.lua": {
+      "bytes": 5735,
+      "sha256": "17667d1c07f18e1cdfd5b56dc4a1b6d97bcddc30638fd8fb08bd191ebaa62661"
+    },
+    "src/Data/Bases/crossbow.lua": {
+      "bytes": 17924,
+      "sha256": "4b72fd7c0b64fb5047cd050363daf5d468db2abc0884bac02eea8cb7864d1e07"
+    },
+    "src/Data/Bases/dagger.lua": {
+      "bytes": 6518,
+      "sha256": "b8d1589b3ebb00bf86658f6486bd33fc4d9b8fb0cb3f15489b0ed4608713e79f"
+    },
+    "src/Data/Bases/fishing.lua": {
+      "bytes": 516,
+      "sha256": "f8af9e470ac4a28835592c176841235fc98c858bdaac2a252271cd43cc8f31d6"
+    },
+    "src/Data/Bases/flail.lua": {
+      "bytes": 5856,
+      "sha256": "875d25959ef8fe65586b16a550b0e5bc73217d219746790adb7322a73ccf5c06"
+    },
+    "src/Data/Bases/flask.lua": {
+      "bytes": 10846,
+      "sha256": "a8cdfecf22142b1b8f08738ced1a3bec14d944f067dd2d305b4e476a399f315f"
+    },
+    "src/Data/Bases/focus.lua": {
+      "bytes": 17917,
+      "sha256": "62177250d4f51bf85bc863a564d79e8d61dcc4f7ec6c21d8c2d50b7f3e74f774"
+    },
+    "src/Data/Bases/gloves.lua": {
+      "bytes": 79820,
+      "sha256": "d0cbaf13e924e33b1c91df29897220d6ad158ba1780c3e26752d23364b10bc70"
+    },
+    "src/Data/Bases/helmet.lua": {
+      "bytes": 104587,
+      "sha256": "7bbac2c01b9f076abc913eab83c1fdeb9bbcdf4cfa95d0f42406283fc2db4ddb"
+    },
+    "src/Data/Bases/incursionlimb.lua": {
+      "bytes": 3434,
+      "sha256": "ffb52f08733463480dbcb9f93a9fdaf4ee3bf91ea7f826c45224ad62312d16bb"
+    },
+    "src/Data/Bases/jewel.lua": {
+      "bytes": 2341,
+      "sha256": "93fe54ff31a9d4984a88733908e96b23bc81f4c8e8fa44fe792ec20a5edcc097"
+    },
+    "src/Data/Bases/mace.lua": {
+      "bytes": 43909,
+      "sha256": "92b0c1987ac7d744b1035e5b749406ccedc231767f5ded32e3a05600935a19d1"
+    },
+    "src/Data/Bases/quiver.lua": {
+      "bytes": 3147,
+      "sha256": "8b34f47a22e037a504ced88eb1d83beb753c0159eed472175ede92dba394fce5"
+    },
+    "src/Data/Bases/ring.lua": {
+      "bytes": 9615,
+      "sha256": "60bcd1683763f5da0d8f7a44ca7176678e7228eb2029638e0095d6646f6a687c"
+    },
+    "src/Data/Bases/sceptre.lua": {
+      "bytes": 5621,
+      "sha256": "1e0fb87dc4a020bed8ebbfeb273b2abbeb1c34d1534765dfb323ebd13fa8400b"
+    },
+    "src/Data/Bases/shield.lua": {
+      "bytes": 100225,
+      "sha256": "8fa30f3e6a1c30fb05b9b90d56fbfa9978434fee455ed57c254b0c48e4a1ed9e"
+    },
+    "src/Data/Bases/spear.lua": {
+      "bytes": 19266,
+      "sha256": "7cccb8d31b28874f62e7103802146472cfd219692d7420857ccfb9c1ad68f034"
+    },
+    "src/Data/Bases/staff.lua": {
+      "bytes": 26743,
+      "sha256": "cd8e44b69079d014da1542a99e186c4951f3eb2feb5188c0204474bcee643cd3"
+    },
+    "src/Data/Bases/sword.lua": {
+      "bytes": 14383,
+      "sha256": "972ad4079780389da2238f38c1c8684ac63a373c95b98ae18469a63384b869df"
+    },
+    "src/Data/Bases/talisman.lua": {
+      "bytes": 15918,
+      "sha256": "b174e594f0592acd184947653a2b25ea7a5c00b7d85e4c4296b4f4213de303d9"
+    },
+    "src/Data/Bases/traptool.lua": {
+      "bytes": 3156,
+      "sha256": "26c833be00130dc5f36bdc639f98e148e823a472053f8f0d7435481184d0f887"
+    },
+    "src/Data/Bases/wand.lua": {
+      "bytes": 7065,
+      "sha256": "7e126708a76a20c2fa28293d6a6041a02f56ca0938c57ccfa62f582a63683f0a"
+    },
+    "src/Data/Gems.lua": {
+      "bytes": 516362,
+      "sha256": "28649ca509d1356fc44be7c020611c09bd189e385e6908955ae92d8855cf5ff6"
+    }
+  }
+}

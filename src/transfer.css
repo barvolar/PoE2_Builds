@@ -1,0 +1,24 @@
+.build-transfer {
+ width: min(660px, calc(100vw - 28px));
+ max-height: calc(100dvh - 28px);
+ overflow: auto;
+ color: var(--ink);
+ background: var(--surface, #211d1a);
+ border: 1px solid #6c5434;
+ border-radius: 6px;
+ padding: 16px;
+ box-shadow: 0 15px 70px #000b;
+}
+.build-transfer::backdrop { background: #0c0a08ba; }
+.transfer-header, .transfer-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.transfer-header { justify-content: space-between; margin-block-end: 14px; }
+.transfer-header h2 { margin: 0; }
+.transfer-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr)); gap: 10px; }
+.transfer-panel > * { margin-block: 0 12px; }
+.transfer-panel textarea { width: 100%; resize: vertical; font: 12px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; }
+.transfer-panel input[type="file"] { display: block; width: 100%; }
+.transfer-review { border: 1px solid var(--line); padding: 10px 12px; border-radius: 3px; }
+.transfer-review h3 { margin: 0 0 5px; }
+.transfer-review p, .transfer-review ul, .transfer-status { margin-block: 5px; overflow-wrap: anywhere; }
+.transfer-primary { border-color: #b39366; }
+.transfer-status:empty { display: none; }

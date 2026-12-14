@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {skillCoefficient,skillDamage} from '../src/engine/skill-damage.mjs';const {skills}=JSON.parse(await readFile(new URL('../data/catalog.json',import.meta.url),'utf8'));const base={"level":20,"weapon":{"physical":[100,100]},"globalIncreased":0,"globalMore":1,"critChance":0,"critMultiplier":2,"hitChance":100,"hits":1,"cycleTime":1,"stage":1,"dual":false,"readied":false};const by=id=>skills.find(s=>s.id===id), close=(a,b)=>Math.abs(a-b)<1e-8;
+test("cyclone 7",()=>assert.equal((()=>close(skillCoefficient(by("cyclone"),7),.29))(),true));
+test("cyclone 20",()=>assert.equal((()=>close(skillCoefficient(by("cyclone"),20),.56))(),true));
+test("unknown level rejected",()=>assert.equal((()=>{try{skillCoefficient(by("cyclone"),6);return false}catch{return true}})(),true));
+test("worldcutter stage 3",()=>assert.equal((()=>close(skillDamage(by("worldcutter"),{...base,stage:3}).total,1160))(),true));
+test("charged slash conversion",()=>assert.equal((()=>{const r=skillDamage(by("charged-slash"),base);return close(r.components.physical,50.75)&&close(r.components.lightning,152.25)})(),true));
+test("charged slash dual",()=>assert.equal((()=>close(skillDamage(by("charged-slash"),{...base,dual:true}).total,142.1))(),true));
+test("ready dual",()=>assert.equal((()=>close(skillDamage(by("charged-slash"),{...base,level:3,dual:true,readied:true}).total,46.4))(),true));
+test("eviscerate ramp",()=>assert.equal((()=>close(skillDamage(by("eviscerate"),{...base,hits:3,cycleTime:2}).dps,417.375))(),true));
+test("effective physical",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,effective:{physical:.5}}).total,28))(),true));
+test("crit and accuracy",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,hitChance:50,critChance:50}).total,42))(),true));
+test("type and global increased additive",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,globalIncreased:50,typeIncreased:{physical:50}}).total,112))(),true));
+test("hits and cycle",()=>assert.equal((()=>close(skillDamage(by("cyclone"),{...base,hits:10,cycleTime:2}).dps,280))(),true));
+test("reject NaN",()=>assert.equal((()=>{try{skillDamage(by("cyclone"),{...base,hits:NaN});return false}catch{return true}})(),true));
+test("two-hander required",()=>assert.equal((()=>{try{skillDamage(by("worldcutter"),{...base,dual:true});return false}catch{return true}})(),true));

@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateAttack} from '../src/engine/attack.mjs';
+import {parseWeapon} from '../src/import/weapon.mjs';
+const sample={"min":80,"max":120,"aps":2,"coefficient":100,"increased":0,"more":100,"critChance":0,"critMultiplier":200,"hitChance":100,"effectiveDamageFactor":1};
+test("baseline",()=>assert.equal((()=>calculateAttack(sample).dps===200)(),true));
+test("increased",()=>assert.equal((()=>calculateAttack({...sample,increased:50}).dps===300)(),true));
+test("more",()=>assert.equal((()=>calculateAttack({...sample,more:150}).dps===300)(),true));
+test("crit",()=>assert.equal((()=>calculateAttack({...sample,critChance:50}).dps===300)(),true));
+test("accuracy",()=>assert.equal((()=>calculateAttack({...sample,hitChance:50}).dps===100)(),true));
+test("damage factor",()=>assert.equal((()=>calculateAttack({...sample,effectiveDamageFactor:.5}).dps===100)(),true));
+test("zero hit chance",()=>assert.equal((()=>calculateAttack({...sample,hitChance:0}).dps===0)(),true));
+test("invalid range",()=>assert.equal((()=>{try{calculateAttack({...sample,min:121});return false}catch{return true}})(),true));
+test("invalid NaN",()=>assert.equal((()=>{try{calculateAttack({...sample,aps:NaN});return false}catch{return true}})(),true));
+test("ru parse",()=>assert.equal((()=>{const r=parseWeapon("Физический урон: 80-120\nАтак в секунду: 1,25\nШанс критического удара: 5,00%\n+10 к силе");return r.physical.min===80&&r.physical.max===120&&r.aps===1.25&&r.critChance===5&&r.unparsed.length===1})(),true));
+test("en parse",()=>assert.equal((()=>parseWeapon("Physical Damage: 10-20 (augmented)\nAttacks per Second: 1.5").aps===1.5)(),true));
+test("unknown retained",()=>assert.equal((()=>parseWeapon("Новый модификатор").unparsed.length===1)(),true));
+test("missing stays null",()=>assert.equal((()=>parseWeapon("Unknown").physical===null)(),true));

@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {skillCoefficient,skillDamage} from '../src/engine/skill-damage.mjs';import {summarizePassives} from '../src/engine/passives.mjs';import {tooltipExpectation} from '../src/engine/tooltip.mjs';const {skills}=JSON.parse(await readFile(new URL('../data/catalog.json',import.meta.url),'utf8'));const fixture=JSON.parse(await readFile(new URL('../data/validation/charged-slash-ru-20261214.json',import.meta.url),'utf8'));const skill=skills.find(s=>s.id==='charged-slash');const base={"level":3,"weapon":{"physical":[12,21]},"globalIncreased":0,"globalMore":1,"critChance":5,"critMultiplier":2,"hitChance":100,"hits":1,"cycleTime":1,"stage":1,"dual":false,"elementalArmament":true};const e={skillCoefficient,skillDamage};
+test("base coefficient",()=>assert.equal((()=>e.skillCoefficient(skill,3)===.79)(),true));
+test("projectile coefficient",()=>assert.equal((()=>e.skillCoefficient(skill,3,"projectiles")===.73)(),true));
+test("base conversion",()=>assert.equal((()=>Math.abs(e.skillDamage(skill,base).components.physical-3.25875)<1e-8)(),true));
+test("elemental more",()=>assert.equal((()=>Math.abs(e.skillDamage(skill,base).components.lightning-11.7315)<1e-8)(),true));
+test("projectile conversion",()=>assert.equal((()=>e.skillDamage(skill,{...base,mode:"projectiles"}).components.physical===0)(),true));
+test("ready attack speed",()=>assert.equal((()=>e.skillDamage(skill,{...base,mode:"ready"}).attackSpeedFactor===.6)(),true));
+test("base attack speed",()=>assert.equal((()=>e.skillDamage(skill,base).attackSpeedFactor===1.15)(),true));
+test("added fire",()=>assert.equal((()=>Math.abs(e.skillDamage(skill,{...base,added:{fire:[1,3]}}).components.fire-1.896)<1e-8)(),true));
+test("tooltip all",()=>assert.equal((()=>Object.values(fixture.modes).every(m=>Math.abs(tooltipExpectation(m.total,5,2)-m.average)<=.005000001))(),true));
+test("rounded dps",()=>assert.equal((()=>Object.values(fixture.modes).filter(m=>m.dps!==null).every(m=>Math.abs(m.average*m.aps-m.dps)<.02))(),true));
+test("no projectile multiplication",()=>assert.equal((()=>Math.abs(e.skillDamage(skill,{...base,mode:"projectiles"}).expectedHit-15.1767)<1e-8)(),true));
+test('melee bonus excluded from projectile mode',()=>assert.equal(summarizePassives([{id:'1',name:'test',stats:['10% increased Melee Damage']}],'two-hand','projectiles').global,0));

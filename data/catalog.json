@@ -1,0 +1,665 @@
+{
+  "schemaVersion": 2,
+  "gameVersion": "1.0; tree snapshot 1.0.0 preview",
+  "status": "partial",
+  "sourceDate": "2026-12-14",
+  "sources": {
+    "original": "https://mobalytics.gg/poe-2/builds/cyclone-worldcutter-duelist-league-starter",
+    "cyclone": "https://conquestcapped.com/guides/path-of-exile-2/duelist-leveling/",
+    "cycloneExtra": "https://exiledascendants.com/poe2/leveling-guides/duelist-cyclone",
+    "campaign": "https://store.steampowered.com/news/app/2694490/view/698779962638862661?l=english"
+  },
+  "builds": [
+    {
+      "id": "cyclone-worldcutter",
+      "name": "Cyclone / Worldcutter",
+      "status": "partial",
+      "warning": "Проверен стартовый профиль Charged Slash. После Акта 1 это ориентиры по умениям и переходам, не готовые деревья и комплекты из игры.",
+      "stages": [
+        {
+          "id": "act1",
+          "label": "Акт 1",
+          "level": "Проверенный старт",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "В проверенном профиле двуручный Ржавый длинный меч. Улучшай оружие по фактическому урону, не меняй тип без проверки требования камня.",
+          "play": "Вращение Charged Slash готовится через Bloodied Blade. Пробуй основной удар, когда Ready Stance готова; Sword Slash по боссу — необязательный вариант автора.",
+          "source": "original",
+          "supports": [
+            {
+              "skill": "Charged Slash",
+              "names": [
+                "Elemental Armament I"
+              ]
+            }
+          ],
+          "treeGroup": "early",
+          "evidence": "verified-starter"
+        },
+        {
+          "id": "act2",
+          "label": "Акт 2",
+          "level": "Проверка Cyclone, не обязательная смена",
+          "skills": [
+            "Cyclone",
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "В игре Cyclone допускает пару мечей или двуручный меч; в калькуляторе пока проверяется только модель двуручного меча.",
+          "play": "Cyclone можно пробовать с уровнем персонажа 22 и камнем 7-го уровня. Сравни зачистку одной и той же группы с Charged Slash.",
+          "source": "cyclone",
+          "treeGroup": "early",
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act3",
+          "label": "Акт 3",
+          "level": "Оставь более быстрый навык",
+          "skills": [
+            "Cyclone",
+            "Blade Conduit",
+            "Echoing Strikes"
+          ],
+          "gear": "Проверь, что усиление зачистки не ухудшает урон по одиночной цели. Точный набор предметов не подтверждён.",
+          "play": "Если Cyclone выигрывает по зачистке, оставь его. Если нет, Charged Slash остаётся основой. Клоны Echoing Strikes пока не моделируются.",
+          "source": "cyclone",
+          "treeGroup": "middle",
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act4",
+          "label": "Акт 4",
+          "level": "Начни пробовать Worldcutter по живучей цели",
+          "skills": [
+            "Cyclone",
+            "Worldcutter",
+            "Echoing Strikes"
+          ],
+          "gear": "Нужен двуручный меч. Пример оружия для этого этапа ещё не проверен.",
+          "play": "Если достиг 41 уровня и получил камень 11-го уровня, сравни Worldcutter на живучей цели. Не замени рабочий навык заранее.",
+          "source": "cyclone",
+          "treeGroup": "middle",
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act5",
+          "label": "Акт 5",
+          "level": "Сохрани рабочую связку",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Версия для Акта 5 пока не заполнена реальными предметами и полным деревом.",
+          "play": "Используй навык, который прошёл проверку зачистки, и отдельно проверь бой с живучей целью.",
+          "source": "cyclone",
+          "treeGroup": "late",
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act6",
+          "label": "Акт 6",
+          "level": "Проверь готовность к картам",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Точная экипировка завершения кампании ещё не проверена.",
+          "play": "Проверь отдельно зачистку, стабильность урона по боссу и выживание. Не считай урон подсказки уронoм по боссу.",
+          "source": "cyclone",
+          "treeGroup": "late",
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "maps",
+          "label": "Карты",
+          "level": "Начало карт: сравни два комплекта",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Бюджетные и финальные предметы не выбраны; покупок по одному числу DPS не планируй.",
+          "play": "Сохрани кампанию отдельной версией. На картах меняй по одному предмету и проверяй зачистку и выживание.",
+          "source": "cyclone",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        }
+      ]
+    },
+    {
+      "id": "eviscerate",
+      "name": "Eviscerate",
+      "status": "partial",
+      "warning": "Проверен стартовый профиль Charged Slash. После Акта 1 это ориентиры по умениям и переходам, не готовые деревья и комплекты из игры.",
+      "stages": [
+        {
+          "id": "act1",
+          "label": "Акт 1",
+          "level": "Проверенный старт",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "В проверенном профиле двуручный Ржавый длинный меч. Улучшай оружие по фактическому урону, не меняй тип без проверки требования камня.",
+          "play": "Вращение Charged Slash готовится через Bloodied Blade. Пробуй основной удар, когда Ready Stance готова; Sword Slash по боссу — необязательный вариант автора.",
+          "source": "original",
+          "supports": [
+            {
+              "skill": "Charged Slash",
+              "names": [
+                "Elemental Armament I"
+              ]
+            }
+          ],
+          "treeGroup": "early",
+          "evidence": "verified-starter"
+        },
+        {
+          "id": "act2",
+          "label": "Акт 2",
+          "level": "Продолжай Charged Slash",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Ищи улучшение фактического урона меча и выживания, а не обязательный уникальный предмет.",
+          "play": "Пока рабочая связка — Bloodied Blade → готовность → Charged Slash. Не переходи на Eviscerate без камня и источника заряда.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act3",
+          "label": "Акт 3",
+          "level": "Стабильный Charged Slash",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Подбирай броню и сопротивления по тому, от чего чаще погибаешь. Точного набора для Акта 3 нет.",
+          "play": "Оставь проверенный удар для зачистки и боссов. Сравни изменения на одной цели или на одном и том же участке.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act4",
+          "label": "Акт 4",
+          "level": "Eviscerate можно проверить с 41 уровня",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Подойдёт одно- или двуручный меч, но прежде отработай повторный набор Frenzy.",
+          "play": "Требование — уровень персонажа 41 и камень 11-го уровня; один Frenzy Charge за использование. Сам доступ к камню не повод менять готовый билд.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act5",
+          "label": "Акт 5",
+          "level": "Сравни повторный набор заряда",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Не покупай Greentusk только ради перехода: это вариант, а не требование.",
+          "play": "Оставь Charged Slash основным, пока расходуемые заряды не возвращаются достаточно стабильно.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "act6",
+          "label": "Акт 6",
+          "level": "Заверши кампанию работающим вариантом",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Полное дерево и точная экипировка для Акта 6 не подтверждены.",
+          "play": "Если Eviscerate срывается на живучей цели из-за зарядов, оставь Charged Slash до карт.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        },
+        {
+          "id": "swap",
+          "label": "Переход на Eviscerate",
+          "level": "Переход после проверки Frenzy",
+          "skills": [
+            "Eviscerate",
+            "Engage",
+            "Parry",
+            "Infernal Cry",
+            "War Banner"
+          ],
+          "gear": "Greentusk необязателен. Новые предметы и основной навык лучше сохранить в отдельной версии.",
+          "play": "Сравни цикл нескольких применений на живучей цели. Автор предлагает Parry + Engage без Greentusk либо Greentusk + Engage как альтернативный вариант.",
+          "source": "original",
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "charged-slash",
+      "name": "Charged Slash",
+      "minLevel": 1,
+      "coefficients": [
+        65,
+        71,
+        79,
+        86,
+        93,
+        100,
+        106,
+        113,
+        119,
+        124,
+        131,
+        137,
+        144,
+        151,
+        159,
+        167,
+        175,
+        184,
+        193,
+        203,
+        213,
+        224,
+        235,
+        246,
+        259,
+        272,
+        285,
+        300,
+        315,
+        330,
+        347,
+        364,
+        382,
+        401,
+        421,
+        443,
+        465,
+        488,
+        512,
+        538
+      ],
+      "source": "https://vaal.tools/skills/charged_slash/",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-table-client-level-3-verified",
+      "notes": "Три режима, отдельные таблицы уровней 1–40 из Vaal.tools. Уровень 3 сверён с русским клиентом; другие уровни пока не проверены в игре. Снаряды конвертируют 100% физического урона, остальные режимы 75%. Частота попаданий и цикл задаются вручную; число выпущенных снарядов не равно числу попаданий в босса.",
+      "projectileCoefficients": [
+        60,
+        66,
+        73,
+        79,
+        85,
+        92,
+        98,
+        104,
+        109,
+        115,
+        121,
+        127,
+        133,
+        140,
+        147,
+        154,
+        162,
+        170,
+        178,
+        187,
+        196,
+        206,
+        217,
+        227,
+        239,
+        251,
+        263,
+        276,
+        290,
+        305,
+        320,
+        336,
+        353,
+        371,
+        389,
+        408,
+        429,
+        450,
+        473,
+        497
+      ],
+      "readyCoefficients": [
+        30,
+        42,
+        58,
+        72,
+        86,
+        100,
+        112,
+        126,
+        138,
+        148,
+        162,
+        174,
+        188,
+        202,
+        218,
+        234,
+        250,
+        268,
+        286,
+        306,
+        326,
+        348,
+        370,
+        392,
+        418,
+        444,
+        470,
+        500,
+        530,
+        560,
+        594,
+        628,
+        664,
+        702,
+        742,
+        786,
+        830,
+        876,
+        924,
+        976
+      ],
+      "readySource": "Vaal.tools 1.0.0, cross-checked against Russian client at level 3 on 2026-12-14"
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "minLevel": 7,
+      "coefficients": [
+        29,
+        31,
+        33,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        51,
+        53,
+        56,
+        59,
+        62,
+        65,
+        68,
+        72,
+        75,
+        79,
+        83,
+        87,
+        91
+      ],
+      "source": "https://poe2db.tw/us/Cyclone",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Базовый удар; волны, диски и дополнительный стихийный урон не считаются автоматически."
+    },
+    {
+      "id": "worldcutter",
+      "name": "Worldcutter",
+      "minLevel": 11,
+      "coefficients": [
+        167,
+        177,
+        188,
+        199,
+        212,
+        225,
+        239,
+        255,
+        272,
+        290,
+        309,
+        330,
+        352,
+        375,
+        400,
+        427,
+        455,
+        485,
+        518,
+        552
+      ],
+      "source": "https://poe2db.tw/us/Worldcutter",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Прямой удар, без земли, стен ветра и повторов."
+    },
+    {
+      "id": "eviscerate",
+      "name": "Eviscerate",
+      "minLevel": 11,
+      "coefficients": [
+        142,
+        152,
+        162,
+        173,
+        185,
+        199,
+        213,
+        229,
+        246,
+        265,
+        286,
+        308,
+        332,
+        357,
+        385,
+        415,
+        447,
+        481,
+        519,
+        559
+      ],
+      "source": "https://poe2db.tw/us/Eviscerate",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Удары по одной цели, число фактических попаданий и длительность цикла вручную."
+    }
+  ],
+  "gear": {
+    "weapon": [
+      "Физический DPS оружия",
+      "Плоский урон",
+      "Скорость атаки",
+      "Уровни melee-умений"
+    ],
+    "body": [
+      "Максимум здоровья",
+      "Сопротивления",
+      "Броня / уклонение"
+    ],
+    "gloves": [
+      "Добавленный урон атак",
+      "Скорость атаки",
+      "Здоровье и сопротивления"
+    ],
+    "boots": [
+      "Скорость перемещения",
+      "Здоровье и сопротивления"
+    ],
+    "helmet": [
+      "Здоровье",
+      "Сопротивления",
+      "Защита"
+    ],
+    "belt": [
+      "Здоровье",
+      "Сопротивления"
+    ],
+    "rings": [
+      "Добавленный урон атак",
+      "Сопротивления и атрибуты"
+    ],
+    "amulet": [
+      "Здоровье",
+      "Сопротивления и атрибуты",
+      "Уровни melee-умений"
+    ]
+  },
+  "targets": {
+    "early": [
+      {
+        "name": "Remorseless",
+        "ids": []
+      },
+      {
+        "name": "Ricochet",
+        "ids": []
+      },
+      {
+        "name": "Devastation",
+        "ids": [
+          "1155",
+          "48006"
+        ]
+      },
+      {
+        "name": "Feel no Pain",
+        "ids": []
+      },
+      {
+        "name": "Finality",
+        "ids": [
+          "51867"
+        ]
+      },
+      {
+        "name": "Perpetual Motion",
+        "ids": [
+          "15435"
+        ]
+      },
+      {
+        "name": "Battle Dance",
+        "ids": [
+          "3608"
+        ]
+      },
+      {
+        "name": "Overwhelm",
+        "ids": [
+          "25513"
+        ]
+      },
+      {
+        "name": "Colossal Weapon",
+        "ids": [
+          "47363"
+        ]
+      }
+    ],
+    "middle": [
+      {
+        "name": "Curved Weapon",
+        "ids": [
+          "13708"
+        ]
+      },
+      {
+        "name": "Light on your Feet",
+        "ids": [
+          "55131"
+        ]
+      },
+      {
+        "name": "Crushing Judgement",
+        "ids": [
+          "35739"
+        ]
+      },
+      {
+        "name": "Spirit of Daresso",
+        "ids": [
+          "46565"
+        ]
+      },
+      {
+        "name": "Ripping Blade",
+        "ids": [
+          "59263"
+        ]
+      },
+      {
+        "name": "Battle Trance",
+        "ids": [
+          "37276"
+        ]
+      },
+      {
+        "name": "Heavy Drinker",
+        "ids": [
+          "15617"
+        ]
+      },
+      {
+        "name": "Crushing Fear",
+        "ids": [
+          "7668"
+        ]
+      }
+    ],
+    "late": [
+      {
+        "name": "Blood Magic",
+        "ids": [
+          "51749"
+        ]
+      },
+      {
+        "name": "Crushing Verdict",
+        "ids": [
+          "18505"
+        ]
+      },
+      {
+        "name": "Tempered Defences",
+        "ids": [
+          "18157"
+        ]
+      },
+      {
+        "name": "Tribal Fury",
+        "ids": [
+          "750"
+        ]
+      },
+      {
+        "name": "For Battle",
+        "ids": [
+          "44424"
+        ]
+      }
+    ]
+  },
+  "items": [],
+  "passiveTree": "data/sources/passive-tree.json",
+  "campaign": {
+    "acts": 6,
+    "source": "campaign",
+    "evidence": "Подтверждено Grinding Gear Games для релиза 1.0; прежние интерлюдии не вставлены в маршрут."
+  }
+}

@@ -1,0 +1,17 @@
+import {readFile,mkdir,writeFile,rename} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {inspectTree} from '../src/data/inspect-tree.mjs';
+const manifest=JSON.parse(await readFile(new URL('../data/sources/passive-tree.json',import.meta.url),'utf8'));
+const url='https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/'+manifest.commit+'/'+manifest.file;
+const response=await fetch(url,{signal:AbortSignal.timeout(60000)});
+if(!response.ok)throw new Error('Download failed: '+response.status);
+const bytes=Buffer.from(await response.arrayBuffer());
+if(bytes.length!==manifest.bytes)throw new Error('Unexpected size: '+bytes.length);
+const hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+if(hash!==manifest.gitBlobSha)throw new Error('Git blob hash mismatch');
+const summary=inspectTree(JSON.parse(bytes.toString('utf8')));
+const dir=new URL('../data/generated/',import.meta.url);
+await mkdir(dir,{recursive:true});
+const tmp=new URL('passive-tree.json.tmp',dir), dest=new URL('passive-tree.json',dir);
+await writeFile(tmp,bytes);await rename(tmp,dest);
+console.log(JSON.stringify({version:manifest.gameVersion,commit:manifest.commit,...summary},null,2));
