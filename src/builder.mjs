@@ -13,7 +13,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const labels={set1main:'Комплект 1 · осн.',set1off:'Комплект 1 · доп.',set2main:'Комплект 2 · осн.',set2off:'Комплект 2 · доп.',set3main:'Комплект 3 · осн.',set3off:'Комплект 3 · доп.',helmet:'Шлем',body:'Нагрудник',gloves:'Перчатки',boots:'Сапоги',belt:'Пояс',amulet:'Амулет',ring1:'Кольцо 1',ring2:'Кольцо 2',charm1:'Талисман 1',charm2:'Талисман 2',charm3:'Талисман 3',flaskLife:'Флакон здоровья',flaskMana:'Флакон маны'};
 const skillNames={'charged-slash':'Заряженный разрез · Charged Slash',cyclone:'Cyclone',worldcutter:'Worldcutter',eviscerate:'Eviscerate'};
 const plain=s=>String(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g,'$2').replace(/\[([^\]]+)\]/g,'$1');
-const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] of arr){const o=el('option',t);o.value=v;s.append(o)}if(arr.some(([v])=>String(v)===String(value)))s.value=value};
+const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] of arr){const o=el('option',t);o.value=v;s.append(o)}s.value=arr.some(([v])=>String(v)===String(value))?String(value):String(arr[0]?.[0]??'');};
 const persist=()=>{try{saveWorkspace(data,catalog);report('Сохранено локально · '+p.name);return true}catch(e){report('Не сохранено: '+e.message);return false}};
 const commit=()=>{persist();metrics();renderRoutes();compare()};
 const safeGraph=x=>buildGraph(raw,x.classIndex);
