@@ -1,24 +1,553 @@
 {
-  "schemaVersion": 1,
-  "gameVersion": null,
-  "status": "unverified",
+  "schemaVersion": 2,
+  "gameVersion": "1.0; tree snapshot 1.0.0 preview",
+  "status": "partial",
+  "sourceDate": "2026-12-14",
+  "sources": {
+    "original": "https://mobalytics.gg/poe-2/builds/cyclone-worldcutter-duelist-league-starter",
+    "cyclone": "https://conquestcapped.com/guides/path-of-exile-2/duelist-leveling/",
+    "cycloneExtra": "https://exiledascendants.com/poe2/leveling-guides/duelist-cyclone"
+  },
   "builds": [
     {
       "id": "cyclone-worldcutter",
       "name": "Cyclone / Worldcutter",
-      "source": "https://mobalytics.gg/poe-2/builds/cyclone-worldcutter-duelist-league-starter",
-      "stages": [],
-      "status": "pending-data"
+      "status": "partial",
+      "warning": "Альтернативная прокачка, не текущая версия исходного гайда. Точные маршруты и актуальная эффективность не подтверждены.",
+      "stages": [
+        {
+          "id": "act1",
+          "label": "Акт 1",
+          "level": "До открытия Cyclone",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash",
+            "Engage"
+          ],
+          "gear": "Одноручные мечи; улучшать оружие по мере роста уровня.",
+          "play": "Набрать Ready Stance через Bloodied Blade, затем применить Charged Slash. Для боссов можно использовать Sword Slash.",
+          "source": "original",
+          "supports": [
+            {
+              "skill": "Bloodied Blade",
+              "names": [
+                "Rage I",
+                "Rapid Attacks I"
+              ]
+            },
+            {
+              "skill": "Charged Slash",
+              "names": [
+                "Elemental Armament I",
+                "Lightning Attunement"
+              ]
+            }
+          ],
+          "treeGroup": "early"
+        },
+        {
+          "id": "act2",
+          "label": "Акт 2",
+          "level": "Cyclone: уровень персонажа 22, камень 7",
+          "skills": [
+            "Cyclone",
+            "Bloodied Blade",
+            "Charged Slash"
+          ],
+          "gear": "Два одноручных меча либо двуручный меч, если позволяет конфигурация умения.",
+          "play": "Проверить реальную скорость зачистки после открытия Cyclone. Если не хватает урона, сохранить Charged Slash.",
+          "source": "cyclone",
+          "treeGroup": "early"
+        },
+        {
+          "id": "act3",
+          "label": "Акт 3",
+          "level": "Blade Conduit: ориентир 31",
+          "skills": [
+            "Cyclone",
+            "Blade Conduit",
+            "Echoing Strikes"
+          ],
+          "gear": "Поднять физический DPS и скорость атаки; не игнорировать здоровье.",
+          "play": "Ветка Cyclone использует землю с молнией; повторы оставить для редких врагов и боссов.",
+          "source": "cyclone",
+          "treeGroup": "middle"
+        },
+        {
+          "id": "act4",
+          "label": "Акт 4",
+          "level": "Worldcutter: камень 11, персонаж 41",
+          "skills": [
+            "Cyclone",
+            "Worldcutter",
+            "Echoing Strikes"
+          ],
+          "gear": "Двуручный меч во втором комплекте для Worldcutter.",
+          "play": "Использовать Worldcutter как отдельный удар по боссу, если доступен камень и подходящее оружие.",
+          "source": "cyclone",
+          "treeGroup": "middle"
+        },
+        {
+          "id": "act5",
+          "label": "Акт 5",
+          "level": "Поздняя кампания",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Два комплекта оружия; жизнь и сопротивления на броне.",
+          "play": "Зачистка и боссы разными комплектами.",
+          "source": "cyclone",
+          "treeGroup": "late"
+        },
+        {
+          "id": "act6",
+          "label": "Акт 6",
+          "level": "Завершение кампании",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Обновить оружие и проверить защитные характеристики.",
+          "play": "Не вкладывать всё в Cyclone, если фактический урон низкий.",
+          "source": "cyclone",
+          "treeGroup": "late"
+        },
+        {
+          "id": "maps",
+          "label": "Карты",
+          "level": "После кампании",
+          "skills": [
+            "Cyclone",
+            "Worldcutter"
+          ],
+          "gear": "Проверить бюджет улучшений и необходимость смены билда.",
+          "play": "Точный эндгейм-план этой ветки не подтверждён.",
+          "source": "cyclone",
+          "treeGroup": null
+        }
+      ]
     },
     {
       "id": "eviscerate",
       "name": "Eviscerate",
-      "source": null,
-      "stages": [],
-      "status": "pending-data"
+      "status": "partial",
+      "warning": "Исходный гайд переключился на Eviscerate. Точный набор камней и дерево промежуточных актов не извлечены.",
+      "stages": [
+        {
+          "id": "act1",
+          "label": "Акт 1",
+          "level": "До открытия Cyclone",
+          "skills": [
+            "Bloodied Blade",
+            "Charged Slash",
+            "Engage"
+          ],
+          "gear": "Одноручные мечи; улучшать оружие по мере роста уровня.",
+          "play": "Набрать Ready Stance через Bloodied Blade, затем применить Charged Slash. Для боссов можно использовать Sword Slash.",
+          "source": "original",
+          "supports": [
+            {
+              "skill": "Bloodied Blade",
+              "names": [
+                "Rage I",
+                "Rapid Attacks I"
+              ]
+            },
+            {
+              "skill": "Charged Slash",
+              "names": [
+                "Elemental Armament I",
+                "Lightning Attunement"
+              ]
+            }
+          ],
+          "treeGroup": "early"
+        },
+        {
+          "id": "act2",
+          "label": "Акт 2",
+          "level": "Cyclone: уровень персонажа 22, камень 7",
+          "skills": [],
+          "gear": "Пока нет подтверждённого отдельного набора для этой ветки.",
+          "play": "Смотри исходную ветку прокачки; отдельный вариант Eviscerate для этого акта не извлечён из гайда.",
+          "source": "original",
+          "treeGroup": null
+        },
+        {
+          "id": "act3",
+          "label": "Акт 3",
+          "level": "Blade Conduit: ориентир 31",
+          "skills": [],
+          "gear": "Пока нет подтверждённого отдельного набора для этой ветки.",
+          "play": "Смотри исходную ветку прокачки; отдельный вариант Eviscerate для этого акта не извлечён из гайда.",
+          "source": "original",
+          "treeGroup": null
+        },
+        {
+          "id": "act4",
+          "label": "Акт 4",
+          "level": "Worldcutter: камень 11, персонаж 41",
+          "skills": [],
+          "gear": "Пока нет подтверждённого отдельного набора для этой ветки.",
+          "play": "Смотри исходную ветку прокачки; отдельный вариант Eviscerate для этого акта не извлечён из гайда.",
+          "source": "original",
+          "treeGroup": null
+        },
+        {
+          "id": "act5",
+          "label": "Акт 5",
+          "level": "Поздняя кампания",
+          "skills": [],
+          "gear": "Пока нет подтверждённого отдельного набора для этой ветки.",
+          "play": "Смотри исходную ветку прокачки; отдельный вариант Eviscerate для этого акта не извлечён из гайда.",
+          "source": "original",
+          "treeGroup": null
+        },
+        {
+          "id": "act6",
+          "label": "Акт 6",
+          "level": "Завершение кампании",
+          "skills": [],
+          "gear": "Пока нет подтверждённого отдельного набора для этой ветки.",
+          "play": "Смотри исходную ветку прокачки; отдельный вариант Eviscerate для этого акта не извлечён из гайда.",
+          "source": "original",
+          "treeGroup": null
+        },
+        {
+          "id": "swap",
+          "label": "Переход на Eviscerate",
+          "level": "Камень 11, персонаж 41; переход при доступности зарядов",
+          "skills": [
+            "Eviscerate",
+            "Engage",
+            "Parry",
+            "Infernal Cry",
+            "War Banner"
+          ],
+          "gear": "Greentusk для генерации зарядов через Engage; без него вариант Parry + Engage. Проверять доступность и цену.",
+          "play": "Сначала набрать Frenzy Charges, затем Eviscerate. Усиления перед ударом по боссу.",
+          "source": "original",
+          "treeGroup": null
+        }
+      ]
     }
   ],
-  "skills": [],
+  "skills": [
+    {
+      "id": "charged-slash",
+      "name": "Charged Slash",
+      "minLevel": 1,
+      "coefficients": [
+        65,
+        71,
+        79,
+        86,
+        93,
+        100,
+        106,
+        113,
+        119,
+        124,
+        131,
+        137,
+        144,
+        151,
+        159,
+        167,
+        175,
+        184,
+        193,
+        203,
+        213,
+        224,
+        235,
+        246,
+        259,
+        272,
+        285,
+        300,
+        315,
+        330
+      ],
+      "source": "https://poe2db.tw/us/Charged_Slash",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Только прямой удар; 75% физического урона переводится в молнию. Режим Ready отдельно."
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "minLevel": 7,
+      "coefficients": [
+        29,
+        31,
+        33,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        51,
+        53,
+        56,
+        59,
+        62,
+        65,
+        68,
+        72,
+        75,
+        79,
+        83,
+        87,
+        91
+      ],
+      "source": "https://poe2db.tw/us/Cyclone",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Базовый удар; волны, диски и дополнительный стихийный урон не считаются автоматически."
+    },
+    {
+      "id": "worldcutter",
+      "name": "Worldcutter",
+      "minLevel": 11,
+      "coefficients": [
+        167,
+        177,
+        188,
+        199,
+        212,
+        225,
+        239,
+        255,
+        272,
+        290,
+        309,
+        330,
+        352,
+        375,
+        400,
+        427,
+        455,
+        485,
+        518,
+        552
+      ],
+      "source": "https://poe2db.tw/us/Worldcutter",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Прямой удар, без земли, стен ветра и повторов."
+    },
+    {
+      "id": "eviscerate",
+      "name": "Eviscerate",
+      "minLevel": 11,
+      "coefficients": [
+        142,
+        152,
+        162,
+        173,
+        185,
+        199,
+        213,
+        229,
+        246,
+        265,
+        286,
+        308,
+        332,
+        357,
+        385,
+        415,
+        447,
+        481,
+        519,
+        559
+      ],
+      "source": "https://poe2db.tw/us/Eviscerate",
+      "sourceDate": "2026-12-14",
+      "confidence": "third-party-data",
+      "notes": "Удары по одной цели, число фактических попаданий и длительность цикла вручную."
+    }
+  ],
+  "gear": {
+    "weapon": [
+      "Физический DPS оружия",
+      "Плоский урон",
+      "Скорость атаки",
+      "Уровни melee-умений"
+    ],
+    "body": [
+      "Максимум здоровья",
+      "Сопротивления",
+      "Броня / уклонение"
+    ],
+    "gloves": [
+      "Добавленный урон атак",
+      "Скорость атаки",
+      "Здоровье и сопротивления"
+    ],
+    "boots": [
+      "Скорость перемещения",
+      "Здоровье и сопротивления"
+    ],
+    "helmet": [
+      "Здоровье",
+      "Сопротивления",
+      "Защита"
+    ],
+    "belt": [
+      "Здоровье",
+      "Сопротивления"
+    ],
+    "rings": [
+      "Добавленный урон атак",
+      "Сопротивления и атрибуты"
+    ],
+    "amulet": [
+      "Здоровье",
+      "Сопротивления и атрибуты",
+      "Уровни melee-умений"
+    ]
+  },
+  "targets": {
+    "early": [
+      {
+        "name": "Remorseless",
+        "ids": []
+      },
+      {
+        "name": "Ricochet",
+        "ids": []
+      },
+      {
+        "name": "Devastation",
+        "ids": [
+          "1155",
+          "48006"
+        ]
+      },
+      {
+        "name": "Feel no Pain",
+        "ids": []
+      },
+      {
+        "name": "Finality",
+        "ids": [
+          "51867"
+        ]
+      },
+      {
+        "name": "Perpetual Motion",
+        "ids": [
+          "15435"
+        ]
+      },
+      {
+        "name": "Battle Dance",
+        "ids": [
+          "3608"
+        ]
+      },
+      {
+        "name": "Overwhelm",
+        "ids": [
+          "25513"
+        ]
+      },
+      {
+        "name": "Colossal Weapon",
+        "ids": [
+          "47363"
+        ]
+      }
+    ],
+    "middle": [
+      {
+        "name": "Curved Weapon",
+        "ids": [
+          "13708"
+        ]
+      },
+      {
+        "name": "Light on your Feet",
+        "ids": [
+          "55131"
+        ]
+      },
+      {
+        "name": "Crushing Judgement",
+        "ids": [
+          "35739"
+        ]
+      },
+      {
+        "name": "Spirit of Daresso",
+        "ids": [
+          "46565"
+        ]
+      },
+      {
+        "name": "Ripping Blade",
+        "ids": [
+          "59263"
+        ]
+      },
+      {
+        "name": "Battle Trance",
+        "ids": [
+          "37276"
+        ]
+      },
+      {
+        "name": "Heavy Drinker",
+        "ids": [
+          "15617"
+        ]
+      },
+      {
+        "name": "Crushing Fear",
+        "ids": [
+          "7668"
+        ]
+      }
+    ],
+    "late": [
+      {
+        "name": "Blood Magic",
+        "ids": [
+          "51749"
+        ]
+      },
+      {
+        "name": "Crushing Verdict",
+        "ids": [
+          "18505"
+        ]
+      },
+      {
+        "name": "Tempered Defences",
+        "ids": [
+          "18157"
+        ]
+      },
+      {
+        "name": "Tribal Fury",
+        "ids": [
+          "750"
+        ]
+      },
+      {
+        "name": "For Battle",
+        "ids": [
+          "44424"
+        ]
+      }
+    ]
+  },
   "items": [],
-  "passiveTree": null
+  "passiveTree": "data/sources/passive-tree.json"
 }
