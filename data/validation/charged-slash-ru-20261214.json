@@ -121,7 +121,8 @@
       "shockChance": [
         34,
         68
-      ]
+      ],
+      "dps": null
     },
     "ready": {
       "total": [
