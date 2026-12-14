@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build ascendClassName="Infernalist" characterLevelAutoMode="false" className="Witch" level="31" mainSocketGroup="1" targetVersion="0_1" viewMode="TREE">
+		<Buffs/>
+		<TimelessData devotionVariant1="nil" devotionVariant2="nil"/>
+	</Build>
+	<Config activeConfigSet="1">
+		<ConfigSet id="1" title="Проверка">
+			<Input name="enemyArmour" number="1000"/>
+		</ConfigSet>
+	</Config>
+	<Items activeItemSet="3" showStatDifferences="nil" weaponSet="2">
+		<Item id="1">
+			Rarity: RARE
+Fixture Wand
+Attuned Wand
+Implicits: 0
+Adds 2 to 2 Physical Damage to Spells
+		</Item>
+		<ItemSet id="1" title="Несвязанный набор" weaponSet="1">
+			<Slot itemId="1" itemPbURL="" name="Weapon 1" note="Тест &amp; резерв"/>
+			<Slot itemId="0" itemPbURL="" name="Weapon 1 Swap"/>
+			<Slot itemId="0" itemPbURL="" name="Weapon 1 Set 3"/>
+		</ItemSet>
+		<ItemSet id="3" title="Акт 3" weaponSet="2">
+			<Slot itemId="0" itemPbURL="" name="Weapon 1"/>
+			<Slot itemId="1" itemPbURL="" name="Weapon 1 Swap" note="Тест &amp; резерв"/>
+			<Slot itemId="0" itemPbURL="" name="Weapon 1 Set 3"/>
+		</ItemSet>
+	</Items>
+	<Skills activeSkillSet="4" defaultGemLevel="normalMaximum" defaultGemQuality="0" showLegacyGems="nil" sortGemsByDPS="nil">
+		<SkillSet id="4" title="Акт 3">
+			<Skill enabled="true" includeInFullDPS="nil" label="Огонь" mainActiveSkill="2" mainActiveSkillCalcs="2" set1="false" set2="true" set3="false">
+				<Gem corruptLevel="nil" corrupted="nil" count="nil" enableGlobal1="nil" enableGlobal2="nil" enabled="true" gemId="Metadata/Items/Gem/SkillGemFireball" level="6" nameSpec="Fireball" note="набор &amp; эффект" quality="10" skillId="FireballPlayer" variantId="Fireball"/>
+				<Gem corruptLevel="nil" corrupted="nil" count="nil" enableGlobal1="nil" enableGlobal2="nil" enabled="false" gemId="Metadata/Items/Gems/SupportGemControlledDestruction" level="1" nameSpec="Controlled Destruction" quality="0" skillId="SupportControlledDestructionPlayer" variantId="ControlledDestructionSupport"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec ascendClassId="1" ascendancyInternalId="Witch1" classId="1" classInternalId="1" masteryEffects="" nodes="4739,18845" secondaryAscendClassId="0" title="Дерево &amp; роли" treeVersion="1_0">
+			<URL>
+				https://www.pathofexile.com/passive-skill-tree/fixture-not-a-link
+			</URL>
+			<WeaponSet2 nodes="18845"/>
+			<Sockets/>
+			<Overrides/>
+			<Notes>
+				<Note nodeId="4739">
+					Сохранить текст &lt;узла&gt;.
+				</Note>
+			</Notes>
+		</Spec>
+	</Tree>
+</PathOfBuilding2>

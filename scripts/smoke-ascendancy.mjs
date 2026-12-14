@@ -40,7 +40,7 @@ try{
  await page.locator('#ascNodes').selectOption('3731');
  await page.locator('#ascAllocate').click();
  assert.match(await page.locator('#ascPoints').textContent(),/0 \/ 8/);
- await page.locator('#profile').selectOption('default');
+ await page.locator('#version').selectOption('default');
  await page.reload();await open();
  await page.locator('#ascChoice').locator('option[value=Duelist2]').waitFor({state:'attached'});
  assert.equal(await page.locator('#ascChoice').inputValue(),'Duelist2');

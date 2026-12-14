@@ -6,125 +6,124 @@
   "sources": {
     "original": "https://mobalytics.gg/poe-2/builds/cyclone-worldcutter-duelist-league-starter",
     "cyclone": "https://conquestcapped.com/guides/path-of-exile-2/duelist-leveling/",
-    "cycloneExtra": "https://exiledascendants.com/poe2/leveling-guides/duelist-cyclone"
+    "cycloneExtra": "https://exiledascendants.com/poe2/leveling-guides/duelist-cyclone",
+    "campaign": "https://store.steampowered.com/news/app/2694490/view/698779962638862661?l=english"
   },
   "builds": [
     {
       "id": "cyclone-worldcutter",
       "name": "Cyclone / Worldcutter",
       "status": "partial",
-      "warning": "Альтернативная прокачка, не текущая версия исходного гайда. Точные маршруты и актуальная эффективность не подтверждены. Автор исходного гайда сменил билд 13 декабря; Cyclone может уступать Charged Slash. Точные актуальные варианты не извлечены.",
+      "warning": "Проверен стартовый профиль Charged Slash. После Акта 1 это ориентиры по умениям и переходам, не готовые деревья и комплекты из игры.",
       "stages": [
         {
           "id": "act1",
           "label": "Акт 1",
-          "level": "До открытия Cyclone",
+          "level": "Проверенный старт",
           "skills": [
             "Bloodied Blade",
-            "Charged Slash",
-            "Engage"
+            "Charged Slash"
           ],
-          "gear": "Одноручные мечи; улучшать оружие по мере роста уровня.",
-          "play": "Набрать Ready Stance через Bloodied Blade, затем применить Charged Slash. Для боссов можно использовать Sword Slash.",
+          "gear": "В проверенном профиле двуручный Ржавый длинный меч. Улучшай оружие по фактическому урону, не меняй тип без проверки требования камня.",
+          "play": "Вращение Charged Slash готовится через Bloodied Blade. Пробуй основной удар, когда Ready Stance готова; Sword Slash по боссу — необязательный вариант автора.",
           "source": "original",
           "supports": [
             {
-              "skill": "Bloodied Blade",
-              "names": [
-                "Rage I",
-                "Rapid Attacks I"
-              ]
-            },
-            {
               "skill": "Charged Slash",
               "names": [
-                "Elemental Armament I",
-                "Lightning Attunement"
+                "Elemental Armament I"
               ]
             }
           ],
-          "treeGroup": "early"
+          "treeGroup": "early",
+          "evidence": "verified-starter"
         },
         {
           "id": "act2",
           "label": "Акт 2",
-          "level": "Cyclone: уровень персонажа 22, камень 7",
+          "level": "Проверка Cyclone, не обязательная смена",
           "skills": [
             "Cyclone",
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Два одноручных меча либо двуручный меч, если позволяет конфигурация умения.",
-          "play": "Проверить реальную скорость зачистки после открытия Cyclone. Если не хватает урона, сохранить Charged Slash.",
+          "gear": "В игре Cyclone допускает пару мечей или двуручный меч; в калькуляторе пока проверяется только модель двуручного меча.",
+          "play": "Cyclone можно пробовать с уровнем персонажа 22 и камнем 7-го уровня. Сравни зачистку одной и той же группы с Charged Slash.",
           "source": "cyclone",
-          "treeGroup": "early"
+          "treeGroup": "early",
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act3",
           "label": "Акт 3",
-          "level": "Blade Conduit: ориентир 31",
+          "level": "Оставь более быстрый навык",
           "skills": [
             "Cyclone",
             "Blade Conduit",
             "Echoing Strikes"
           ],
-          "gear": "Поднять физический DPS и скорость атаки; не игнорировать здоровье.",
-          "play": "Ветка Cyclone использует землю с молнией; повторы оставить для редких врагов и боссов.",
+          "gear": "Проверь, что усиление зачистки не ухудшает урон по одиночной цели. Точный набор предметов не подтверждён.",
+          "play": "Если Cyclone выигрывает по зачистке, оставь его. Если нет, Charged Slash остаётся основой. Клоны Echoing Strikes пока не моделируются.",
           "source": "cyclone",
-          "treeGroup": "middle"
+          "treeGroup": "middle",
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act4",
           "label": "Акт 4",
-          "level": "Worldcutter: камень 11, персонаж 41",
+          "level": "Начни пробовать Worldcutter по живучей цели",
           "skills": [
             "Cyclone",
             "Worldcutter",
             "Echoing Strikes"
           ],
-          "gear": "Двуручный меч во втором комплекте для Worldcutter.",
-          "play": "Использовать Worldcutter как отдельный удар по боссу, если доступен камень и подходящее оружие.",
+          "gear": "Нужен двуручный меч. Пример оружия для этого этапа ещё не проверен.",
+          "play": "Если достиг 41 уровня и получил камень 11-го уровня, сравни Worldcutter на живучей цели. Не замени рабочий навык заранее.",
           "source": "cyclone",
-          "treeGroup": "middle"
+          "treeGroup": "middle",
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act5",
           "label": "Акт 5",
-          "level": "Поздняя кампания",
+          "level": "Сохрани рабочую связку",
           "skills": [
             "Cyclone",
             "Worldcutter"
           ],
-          "gear": "Два комплекта оружия; жизнь и сопротивления на броне.",
-          "play": "Зачистка и боссы разными комплектами.",
+          "gear": "Версия для Акта 5 пока не заполнена реальными предметами и полным деревом.",
+          "play": "Используй навык, который прошёл проверку зачистки, и отдельно проверь бой с живучей целью.",
           "source": "cyclone",
-          "treeGroup": "late"
+          "treeGroup": "late",
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act6",
           "label": "Акт 6",
-          "level": "Завершение кампании",
+          "level": "Проверь готовность к картам",
           "skills": [
             "Cyclone",
             "Worldcutter"
           ],
-          "gear": "Обновить оружие и проверить защитные характеристики.",
-          "play": "Не вкладывать всё в Cyclone, если фактический урон низкий.",
+          "gear": "Точная экипировка завершения кампании ещё не проверена.",
+          "play": "Проверь отдельно зачистку, стабильность урона по боссу и выживание. Не считай урон подсказки уронoм по боссу.",
           "source": "cyclone",
-          "treeGroup": "late"
+          "treeGroup": "late",
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "maps",
           "label": "Карты",
-          "level": "После кампании",
+          "level": "Начало карт: сравни два комплекта",
           "skills": [
             "Cyclone",
             "Worldcutter"
           ],
-          "gear": "Проверить бюджет улучшений и необходимость смены билда.",
-          "play": "Точный эндгейм-план этой ветки не подтверждён.",
+          "gear": "Бюджетные и финальные предметы не выбраны; покупок по одному числу DPS не планируй.",
+          "play": "Сохрани кампанию отдельной версией. На картах меняй по одному предмету и проверяй зачистку и выживание.",
           "source": "cyclone",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         }
       ]
     },
@@ -132,121 +131,104 @@
       "id": "eviscerate",
       "name": "Eviscerate",
       "status": "partial",
-      "warning": "Исходный гайд переключился на Eviscerate. Точный набор камней и дерево промежуточных актов не извлечены.",
+      "warning": "Проверен стартовый профиль Charged Slash. После Акта 1 это ориентиры по умениям и переходам, не готовые деревья и комплекты из игры.",
       "stages": [
         {
           "id": "act1",
           "label": "Акт 1",
-          "level": "До открытия Cyclone",
+          "level": "Проверенный старт",
           "skills": [
             "Bloodied Blade",
-            "Charged Slash",
-            "Engage",
-            "Intimidate",
-            "Herald of Thunder"
+            "Charged Slash"
           ],
-          "gear": "Одноручные мечи; улучшать оружие по мере роста уровня.",
-          "play": "Набрать Ready Stance через Bloodied Blade, затем применить Charged Slash. Для боссов можно использовать Sword Slash.",
+          "gear": "В проверенном профиле двуручный Ржавый длинный меч. Улучшай оружие по фактическому урону, не меняй тип без проверки требования камня.",
+          "play": "Вращение Charged Slash готовится через Bloodied Blade. Пробуй основной удар, когда Ready Stance готова; Sword Slash по боссу — необязательный вариант автора.",
           "source": "original",
           "supports": [
             {
-              "skill": "Bloodied Blade",
-              "names": [
-                "Rage I",
-                "Rapid Attacks I"
-              ]
-            },
-            {
               "skill": "Charged Slash",
               "names": [
-                "Elemental Armament I",
-                "Lightning Attunement"
-              ]
-            },
-            {
-              "skill": "Intimidate",
-              "names": [
-                "Tireless"
-              ]
-            },
-            {
-              "skill": "Herald of Thunder",
-              "names": [
-                "Magnified Area I"
+                "Elemental Armament I"
               ]
             }
           ],
-          "treeGroup": "early"
+          "treeGroup": "early",
+          "evidence": "verified-starter"
         },
         {
           "id": "act2",
           "label": "Акт 2",
-          "level": "Cyclone: уровень персонажа 22, камень 7",
+          "level": "Продолжай Charged Slash",
           "skills": [
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Оружие с высоким физическим DPS; жизнь и сопротивления на броне.",
-          "play": "Автор 11 декабря рекомендовал Charged Slash вместо слабого Cyclone. Это безопасный ориентир до перехода на Eviscerate, а не точный импорт его промежуточного варианта.",
+          "gear": "Ищи улучшение фактического урона меча и выживания, а не обязательный уникальный предмет.",
+          "play": "Пока рабочая связка — Bloodied Blade → готовность → Charged Slash. Не переходи на Eviscerate без камня и источника заряда.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act3",
           "label": "Акт 3",
-          "level": "Blade Conduit: ориентир 31",
+          "level": "Стабильный Charged Slash",
           "skills": [
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Оружие с высоким физическим DPS; жизнь и сопротивления на броне.",
-          "play": "Автор 11 декабря рекомендовал Charged Slash вместо слабого Cyclone. Это безопасный ориентир до перехода на Eviscerate, а не точный импорт его промежуточного варианта.",
+          "gear": "Подбирай броню и сопротивления по тому, от чего чаще погибаешь. Точного набора для Акта 3 нет.",
+          "play": "Оставь проверенный удар для зачистки и боссов. Сравни изменения на одной цели или на одном и том же участке.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act4",
           "label": "Акт 4",
-          "level": "Worldcutter: камень 11, персонаж 41",
+          "level": "Eviscerate можно проверить с 41 уровня",
           "skills": [
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Оружие с высоким физическим DPS; жизнь и сопротивления на броне.",
-          "play": "Автор 11 декабря рекомендовал Charged Slash вместо слабого Cyclone. Это безопасный ориентир до перехода на Eviscerate, а не точный импорт его промежуточного варианта.",
+          "gear": "Подойдёт одно- или двуручный меч, но прежде отработай повторный набор Frenzy.",
+          "play": "Требование — уровень персонажа 41 и камень 11-го уровня; один Frenzy Charge за использование. Сам доступ к камню не повод менять готовый билд.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act5",
           "label": "Акт 5",
-          "level": "Поздняя кампания",
+          "level": "Сравни повторный набор заряда",
           "skills": [
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Оружие с высоким физическим DPS; жизнь и сопротивления на броне.",
-          "play": "Автор 11 декабря рекомендовал Charged Slash вместо слабого Cyclone. Это безопасный ориентир до перехода на Eviscerate, а не точный импорт его промежуточного варианта.",
+          "gear": "Не покупай Greentusk только ради перехода: это вариант, а не требование.",
+          "play": "Оставь Charged Slash основным, пока расходуемые заряды не возвращаются достаточно стабильно.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "act6",
           "label": "Акт 6",
-          "level": "Завершение кампании",
+          "level": "Заверши кампанию работающим вариантом",
           "skills": [
             "Bloodied Blade",
             "Charged Slash"
           ],
-          "gear": "Оружие с высоким физическим DPS; жизнь и сопротивления на броне.",
-          "play": "Автор 11 декабря рекомендовал Charged Slash вместо слабого Cyclone. Это безопасный ориентир до перехода на Eviscerate, а не точный импорт его промежуточного варианта.",
+          "gear": "Полное дерево и точная экипировка для Акта 6 не подтверждены.",
+          "play": "Если Eviscerate срывается на живучей цели из-за зарядов, оставь Charged Slash до карт.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         },
         {
           "id": "swap",
           "label": "Переход на Eviscerate",
-          "level": "Камень 11, персонаж 41; переход при доступности зарядов",
+          "level": "Переход после проверки Frenzy",
           "skills": [
             "Eviscerate",
             "Engage",
@@ -254,10 +236,11 @@
             "Infernal Cry",
             "War Banner"
           ],
-          "gear": "Greentusk для генерации зарядов через Engage; без него вариант Parry + Engage. Проверять доступность и цену.",
-          "play": "Сначала набрать Frenzy Charges, затем Eviscerate. Усиления перед ударом по боссу.",
+          "gear": "Greentusk необязателен. Новые предметы и основной навык лучше сохранить в отдельной версии.",
+          "play": "Сравни цикл нескольких применений на живучей цели. Автор предлагает Parry + Engage без Greentusk либо Greentusk + Engage как альтернативный вариант.",
           "source": "original",
-          "treeGroup": null
+          "treeGroup": null,
+          "evidence": "guide-checkpoint"
         }
       ]
     }
@@ -673,5 +656,10 @@
     ]
   },
   "items": [],
-  "passiveTree": "data/sources/passive-tree.json"
+  "passiveTree": "data/sources/passive-tree.json",
+  "campaign": {
+    "acts": 6,
+    "source": "campaign",
+    "evidence": "Подтверждено Grinding Gear Games для релиза 1.0; прежние интерлюдии не вставлены в маршрут."
+  }
 }

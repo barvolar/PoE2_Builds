@@ -1,3 +1,5 @@
+import {bindBuildTransfer} from './ui/transfer.mjs';
+import {milestones,milestoneIds,guideStageFor,copyVersion,sortVersions} from './store/build-versions.mjs';
 import {createAscendancyView} from './tree/ascendancy-view.mjs';
 import {ASC_LIMIT,ascendancies,validateAscendancy} from './tree/ascendancy.mjs';
 import {checkEquippedItem} from './store/item-slot-rules.mjs';
@@ -29,26 +31,124 @@ const skillNames={'charged-slash':'Заряженный разрез · Charged 
 const plain=plainPassive;
 const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] of arr){const o=el('option',t);o.value=v;s.append(o)}s.value=arr.some(([v])=>String(v)===String(value))?String(value):String(arr[0]?.[0]??'');};
 const persist=()=>{try{saveWorkspace(data,catalog);report('Сохранено локально · '+p.name);return true}catch(e){report('Не сохранено: '+e.message);return false}};
-const commit=()=>{persist();metrics();renderRoutes();compare();select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);if(tab==='gear')renderLibraryComparison();if(tab==='tree'){renderTreePath();draw();}};
+const commit=()=>{persist();metrics();renderRoutes();compare();renderVersionControls();if(tab==='gear')renderLibraryComparison();if(tab==='tree'){renderTreePath();draw();}};
 const safeGraph=x=>buildGraph(raw,x.classIndex);
 const ascView=createAscendancyView(raw,()=>p,()=>treeAtlas,()=>{persist();metrics();});
 function validateAll(next){if(next.treeCommit!==manifest.commit)throw Error('Другая версия дерева');for(const q of next.profiles)if(!restoreSelection(safeGraph(q),q.nodes,q.budget)||!validateAscendancy(raw,q.classIndex,q.ascendancy??null,q.ascNodes??[]))throw Error('Разорванное дерево: '+q.name);return next}
-function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);treeEdges=graphEdges(graph,raw.nodes);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;ascView.refresh();select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();if(tab==='tree')renderTreePath();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
+function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);treeEdges=graphEdges(graph,raw.nodes);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;ascView.refresh();renderVersionControls();select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();if(tab==='tree')renderTreePath();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();compare();persist()}
 function show(t){hideTreeTooltip();tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='ascPanel'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;ascView.draw();if(tab==='tree')renderTreePath();draw()}).catch(()=>{});ascView.refresh();}if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;ascView.draw();if(tab==='tree')renderTreePath();draw()}).catch(()=>{});renderTreePath();resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.tab);
 function newId(){return 'p_'+crypto.randomUUID().replaceAll('-','')}
-$('profile').onchange=()=>{data.active=$('profile').value;activate()};$('version').onchange=()=>{data.active=$('version').value;activate()};
-function append(q){if(data.profiles.length>=30){report('Лимит профилей');return}Object.assign(q,restoreSafeEquipment(q.items,q.recoveredItems));q.skillSetup=validateSkillSetup(q.skillSetup,q,catalog.skills);q.ascendancy??=null;q.ascNodes??=[];rememberEquipped(q.items);data.profiles.push(q);data.active=q.id;activate()}
-$('new').onclick=()=>{const name=prompt('Имя нового билда','Новый билд')?.trim();if(name&&name.length<=80)append(defaultBuild(newId(),name))};
-$('clone').onclick=()=>append({...JSON.parse(JSON.stringify(p)),id:newId(),name:(p.name+' · копия').slice(0,80)});
-$('rename').onclick=()=>{const n=prompt('Имя',p.name)?.trim();if(n&&n.length<=80){p.name=n;activate()}};
-$('delete').onclick=()=>{if(data.profiles.length>1&&confirm('Удалить '+p.name+'?')){data.profiles=data.profiles.filter(x=>x.id!==p.id);data.active=data.profiles[0].id;activate()}};
-$('demo').onclick=async()=>{try{const d=await fetch('./data/presets/verified-starter.json').then(r=>r.json());const q={...d,id:newId()};validateAll({schema:1,treeCommit:manifest.commit,active:q.id,profiles:[q]});append(q)}catch(e){report(e.message)}};
-$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='poe2-builds.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('import').onchange=async()=>{try{const f=$('import').files[0];if(!f)return;if(f.size>8000000)throw Error('Файл слишком большой');const next=validateAll(validateWorkspace(JSON.parse(await f.text()),slots,catalog.skills));if(confirm('Заменить все профили билдов?')){saveWorkspace(next,catalog);data=next;activate()}}catch(e){report(e.message)}finally{$('import').value=''}};
+const versions=()=>sortVersions(data.profiles.filter(q=>q.groupId===p.groupId));
+const milestoneName=id=>milestones.find(row=>row[0]===id)?.[1]??'Свой вариант';
+const labelVersion=q=>q.name===milestoneName(q.milestone)?q.name:q.name+' · '+milestoneName(q.milestone);
+function renderVersionControls(){
+ const inBuild=versions(), activeGroup=data.buildGroups.find(g=>g.id===p.groupId);
+ select('profile',data.buildGroups.map(g=>[g.id,g.name]),activeGroup.id);
+ select('version',inBuild.map(q=>[q.id,labelVersion(q)]),p.id);
+ select('other',data.profiles.filter(q=>q.id!==p.id).map(q=>[q.id,(data.buildGroups.find(g=>g.id===q.groupId)?.name??'Билд')+' / '+labelVersion(q)]),$('other').value);
+ select('milestone',[['','Свой вариант'],...milestones],p.milestone??'');
+ $('characterLevel').value=p.characterLevel??'';
+ $('delete').disabled=inBuild.length<=1;
+ $('deleteGroup').disabled=data.buildGroups.length<=1;
+ const buttons=milestones.map(([id,text])=>{
+  const matching=inBuild.filter(q=>q.milestone===id);
+  const target=matching.find(q=>q.id===p.id)??matching[0];
+  const b=el('button');b.type='button';b.dataset.milestone=id;
+  b.setAttribute('aria-current',String(p.milestone===id));
+  b.append(el('span',text),el('small',target?(matching.length>1?matching.length+' варианта':'Открыть версию'):'Создать копию'));
+  b.onclick=()=>target?selectVersion(target.id):append(copyVersion(p,newId(),text,id,catalog));
+  return b;
+ });
+ $('milestones').replaceChildren(...buttons);
+ $('pobSourceReview').hidden=!p.importedSource;
+ $('pobSourceWarnings').replaceChildren(...(p.importedSource?.warnings??[]).map(w=>el('li',w)));
+}
+const selectVersion=id=>{if(data.profiles.some(q=>q.id===id)){data.active=id;activate()}};
+const groupSelections=new Map();
+$('profile').onchange=()=>{
+ groupSelections.set(p.groupId,p.id);
+ const id=$('profile').value;
+ const q=data.profiles.find(q=>q.groupId===id&&q.id===groupSelections.get(id))??sortVersions(data.profiles.filter(q=>q.groupId===id))[0];
+ if(q)selectVersion(q.id);
+};
+$('version').onchange=()=>selectVersion($('version').value);
+function append(q,group=null){
+ if(data.profiles.length>=30){report('Лимит: 30 сохранённых версий');return}
+ q.groupId=group?.id??q.groupId??p.groupId;q.milestone??=null;q.characterLevel??=null;
+ Object.assign(q,restoreSafeEquipment(q.items,q.recoveredItems));q.skillSetup=validateSkillSetup(q.skillSetup,q,catalog.skills);q.ascendancy??=null;q.ascNodes??=[];
+ if(group)data.buildGroups.push(group);
+ rememberEquipped(q.items);data.profiles.push(q);selectVersion(q.id);
+}
+function getName(question,suggestion){
+ const name=prompt(question,suggestion)?.trim();
+ if(name?.length>80){report('Имя может содержать не более 80 символов');return null}
+ return name||null;
+}
+$('new').onclick=()=>{
+ const name=getName('Имя нового билда','Новый билд');
+ if(name)append({...defaultBuild(newId(),'Акт 1'),milestone:'act1'},{id:newId(),name});
+};
+$('renameGroup').onclick=()=>{
+ const group=data.buildGroups.find(g=>g.id===p.groupId),name=getName('Имя билда',group.name);
+ if(name){group.name=name;renderVersionControls();metrics();persist();}
+};
+$('clone').onclick=()=>append(copyVersion(p,newId(),(p.name+' · копия').slice(0,80),p.milestone,catalog));
+$('blankVersion').onclick=()=>{
+ const name=getName('Имя пустой версии','Свой вариант');
+ if(name)append({...defaultBuild(newId(),name),groupId:p.groupId,classIndex:p.classIndex,build:p.build,stage:p.stage});
+};
+$('rename').onclick=()=>{const name=getName('Имя версии',p.name);if(name){p.name=name;renderVersionControls();metrics();persist();}};
+$('delete').onclick=()=>{
+ const other=versions().find(q=>q.id!==p.id);
+ if(other&&confirm('Удалить версию «'+p.name+'»?')){data.profiles=data.profiles.filter(q=>q.id!==p.id);selectVersion(other.id);}
+};
+$('deleteGroup').onclick=()=>{
+ const group=data.buildGroups.find(g=>g.id===p.groupId),other=data.profiles.find(q=>q.groupId!==group.id);
+ if(other&&confirm('Удалить билд «'+group.name+'» и все его версии?')){
+  data.profiles=data.profiles.filter(q=>q.groupId!==group.id);data.buildGroups=data.buildGroups.filter(g=>g.id!==group.id);selectVersion(other.id);
+ }
+};
+$('milestone').onchange=()=>{
+ const stage=$('milestone').value;
+ p.milestone=milestoneIds.has(stage)?stage:null;p.stage=guideStageFor(p,p.milestone,catalog);
+ setStages();renderGuide();renderGearPriority();commit();
+};
+$('characterLevel').onchange=()=>{
+ const input=$('characterLevel'),n=input.value===''?null:Number(input.value);
+ if(input.validity.badInput||n!==null&&(!Number.isInteger(n)||n<1||n>100)){input.value=p.characterLevel??'';report('Уровень персонажа должен быть от 1 до 100');return;}
+ p.characterLevel=n;commit();
+};
+$('demo').onclick=async()=>{
+ try{
+  const verified=await fetch('./data/presets/verified-starter.json');
+  if(!verified.ok)throw Error('Проверенный старт недоступен');
+  const template=await verified.json(),guide=currentGuide(),q={...template,id:newId(),name:'Акт 1 · проверено',build:guide.id,milestone:'act1'};
+  validateAll({schema:1,treeCommit:manifest.commit,active:q.id,profiles:[q]});
+  append(q,{id:newId(),name:guide.name+' · старт'});
+ }catch(e){report(e.message)}
+};
+const transfer=bindBuildTransfer({
+ getData:()=>data,validateData:value=>validateAll(validateWorkspace(value,slots,catalog.skills)),
+ applyData:next=>{saveWorkspace(next,catalog);data=next;groupSelections.clear();activate();},
+ makeId:newId,
+ parseExternal:async text=>{
+  const {parsePob2Transfer}=await import('./import/poe2-pob-adapter.mjs');
+  return parsePob2Transfer(text,{raw,manifest,catalog,makeId:newId});
+ }
+});
+$('export').onclick=transfer.openExport;
+$('import').onclick=transfer.openImport;
+$('downloadPobSource').onclick=()=>{
+ if(!p.importedSource)return;
+ const url=URL.createObjectURL(new Blob([p.importedSource.xml],{type:'text/plain;charset=utf-8'}));
+ const link=el('a');link.href=url;link.download='pob2-original.xml.txt';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+
 function currentGuide(){return catalog.builds.find(x=>x.id===p.build)}
 function setStages(){const b=currentGuide();if(!b.stages.some(s=>s.id===p.stage))p.stage=b.stages[0].id;const options=b.stages.map(s=>[s.id,s.label]);select('stage',options,p.stage);select('treeStage',options,p.stage)}
-function renderGuide(){const b=currentGuide(),s=b.stages.find(x=>x.id===p.stage),box=$('guide');box.replaceChildren(el('p',b.warning,'warn'),el('h3',s.level),el('p',s.play),el('p',s.gear));for(const name of s.skills){const k=p.build+':'+p.stage+':'+name,l=el('label',undefined,'check'),c=el('input');c.type='checkbox';c.checked=p.checked.includes(k);c.onchange=()=>{p.checked=p.checked.filter(x=>x!==k);if(c.checked)p.checked.push(k);persist()};l.append(c,el('span',skillNames[Object.keys(skillNames).find(id=>catalog.skills.find(s=>s.id===id)?.name===name)]||name));box.append(l)}for(const s2 of s.supports||[])box.append(el('p',s2.skill+': '+s2.names.join(', ')));const a=el('a','Исходный гайд');a.href=catalog.sources[s.source];a.target='_blank';a.rel='noopener';box.append(a);$('priority').replaceChildren();for(const [k,v] of Object.entries(catalog.gear)){const c=el('div',undefined,'card');c.append(el('strong',labels[k]||({weapon:'Оружие',rings:'Кольца'})[k]||k),el('p',v.join(' · ')));$('priority').append(c)}renderRoutes()}
+function renderGuide(){const b=currentGuide(),s=b.stages.find(x=>x.id===p.stage),box=$('guide');box.replaceChildren(el('p',b.warning,'warn'),el('h3',s.level),el('p',s.evidence==='verified-starter'?'Есть сохранённый старт из русского клиента.':'Ориентир, не проверенный игровой пресет.','muted'),el('p',s.play),el('p',s.gear));for(const name of s.skills){const k=p.build+':'+p.stage+':'+name,l=el('label',undefined,'check'),c=el('input');c.type='checkbox';c.checked=p.checked.includes(k);c.onchange=()=>{p.checked=p.checked.filter(x=>x!==k);if(c.checked)p.checked.push(k);persist()};l.append(c,el('span',skillNames[Object.keys(skillNames).find(id=>catalog.skills.find(s=>s.id===id)?.name===name)]||name));box.append(l)}for(const s2 of s.supports||[])box.append(el('p',s2.skill+': '+s2.names.join(', ')));const a=el('a','Исходный гайд');a.href=catalog.sources[s.source];a.target='_blank';a.rel='noopener';box.append(a);$('priority').replaceChildren();for(const [k,v] of Object.entries(catalog.gear)){const c=el('div',undefined,'card');c.append(el('strong',labels[k]||({weapon:'Оружие',rings:'Кольца'})[k]||k),el('p',v.join(' · ')));$('priority').append(c)}renderRoutes()}
 $('build').onchange=()=>{p.build=$('build').value;setStages();renderGuide();renderGearPriority();commit()};function changeStage(e){p.stage=e.target.value;setStages();renderGuide();renderGearPriority();commit()}$('stage').onchange=changeStage;$('treeStage').onchange=changeStage;
 $('budget').onchange=()=>{const v=Number($('budget').value);if(!Number.isInteger(v)||v<p.nodes.length||v>300||v<0){$('budget').value=p.budget;report('Лимит должен быть не меньше выбранных очков');return}p.budget=v;treeInfo();commit()};
 $('notes').onchange=()=>{p.notes=$('notes').value.slice(0,10000);persist()};
@@ -223,7 +323,7 @@ function statGroup(title,rows){
 }
 function metrics(){
  const asc=p.ascendancy?ascendancies(raw,p.classIndex).find(x=>x.id===p.ascendancy):null;
- $('buildName').textContent=[p.name,graph.className,asc?.name].filter(Boolean).join(' · ');
+ $('buildName').textContent=[data.buildGroups.find(g=>g.id===p.groupId)?.name,p.name,graph.className,asc?.name].filter(Boolean).join(' · ');
  $('statsSet').value=p.skillSetup.set;
  const options=skillOptions();select('statsSkill',options.length?options:[['','Нет активных умений']],getActiveSkill(p.skillSetup)?.id);
  $('statsSkill').disabled=options.length===0;
@@ -242,7 +342,7 @@ function metrics(){
  }
  const {defence,resistances,unknown}=r??summarizeEquipment(p);
  $('defenceStats').replaceChildren(
-  statGroup('Персонаж',[['Очки дерева',p.nodes.length+' / '+p.budget],['Очки восхождения',(p.ascNodes?.length??0)+' / '+ASC_LIMIT]]),
+  statGroup('Персонаж',[['Уровень',p.characterLevel??'Не указан'],['Очки дерева',p.nodes.length+' / '+p.budget],['Очки восхождения',(p.ascNodes?.length??0)+' / '+ASC_LIMIT]]),
   statGroup('Защита предметов',[['Броня',fmt(defence.armour)],['Уклонение',fmt(defence.evasion)],['Энергетический щит',fmt(defence.energyShield)]]),
   statGroup('Сопротивления от распознанной брони',[
    ['Огонь',fmt(resistances.fire)+'%'],['Холод',fmt(resistances.cold)+'%'],['Молния',fmt(resistances.lightning)+'%'],['Хаос',fmt(resistances.chaos)+'%']
@@ -252,7 +352,7 @@ function metrics(){
  warnings.append(el('p','Защита и сопротивления показаны по учтённым предметам, не по всем источникам персонажа.'),
   el('p',(r?'Неучтённых строк пассивок: '+r.passives.notApplied.length+'; экипировки: ':'Неучтённых строк экипировки: ')+unknown.length));
 }
-function compare(){const other=data.profiles.find(x=>x.id===$('other').value),box=$('comparison');box.replaceChildren();if(!other){box.append(el('p','Нужен второй профиль.'));return}const a=evaluation(p),b=evaluation(other);box.append(el('p',p.name+': '+(a.error||fmt(a.result.d.dps)+' DPS модели')),el('p',other.name+': '+(b.error||fmt(b.result.d.dps)+' DPS модели')));if(a.result&&b.result){const same=['skill','level','mode','support','hits','hit','wcStage','auto','crit','more','increased','extraSpeed','cycle'].every(k=>a.input[k]===b.input[k]);box.append(el('p',same?'Сценарии совпадают.':'Сценарии различаются; процент прироста не выводится.',same?'good':'warn'));if(same&&a.result.d.dps>0)box.append(el('strong','Разница B к A: '+fmt((b.result.d.dps/a.result.d.dps-1)*100)+'%'))}}
+function compare(){const other=data.profiles.find(x=>x.id===$('other').value),box=$('comparison');box.replaceChildren();if(!other){box.append(el('p','Нужна вторая версия для сравнения.'));return}const a=evaluation(p),b=evaluation(other);box.append(el('p',p.name+': '+(a.error||fmt(a.result.d.dps)+' DPS модели')),el('p',other.name+': '+(b.error||fmt(b.result.d.dps)+' DPS модели')));if(a.result&&b.result){const same=['skill','level','mode','support','hits','hit','wcStage','auto','crit','more','increased','extraSpeed','cycle'].every(k=>a.input[k]===b.input[k]);box.append(el('p',same?'Сценарии совпадают.':'Сценарии различаются; процент прироста не выводится.',same?'good':'warn'));if(same&&a.result.d.dps>0)box.append(el('strong','Разница B к A: '+fmt((b.result.d.dps/a.result.d.dps-1)*100)+'%'))}}
 $('other').onchange=compare;
 $('klass').onchange=()=>{if((p.nodes.length||p.ascNodes?.length)&&!confirm('Сменить класс и очистить его дерево и восхождение?')){$('klass').value=p.classIndex;return}p.classIndex=Number($('klass').value);p.nodes=[];p.ascendancy=null;p.ascNodes=[];activate()};
 const passiveKinds={start:'Старт класса',keystone:'Ключевая пассивка',notable:'Значимая пассивка',socket:'Гнездо самоцвета',attribute:'Характеристика',normal:'Пассивное умение'};
