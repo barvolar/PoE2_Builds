@@ -85,3 +85,24 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.tools{position:ab
 .equipment-slot.has-art .slot-base{display:none}
 .equipment-slot.has-art .slot-item{font-size:10px;-webkit-line-clamp:1;max-width:100%}
 .equipment-slot.has-art .slot-label{font-size:10px}
+
+.gear-library{margin:14px 0;padding:12px 0;border-block:1px solid var(--line)}
+.gear-library h4{font-family:Georgia,serif;color:#ddc39c;margin:0 0 4px}
+.gear-library p{font-size:12px;margin:5px 0 8px}
+.gear-library label + label{margin-top:8px}
+#itemLibrary{padding:4px;max-width:100%}
+#itemLibrary option{padding:3px 4px}
+.gear-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gear-actions button{min-height:32px;font-size:12px;padding:5px 8px}
+#libraryComparison{margin-top:8px}
+.gear-tip{position:fixed;z-index:5;width:min(320px,calc(100vw - 16px));background:#0e0b0c;color:var(--ink);border:1px solid #81674a;box-shadow:0 6px 24px #000b;text-align:center;pointer-events:none}
+.gear-tip strong,.gear-tip span{display:block;color:#e2dcd4;background:#271c17}
+.gear-tip strong{font:600 16px/1.5 Georgia,serif;padding:5px 8px}
+.gear-tip span:not(:empty){padding:0 8px 4px;font-size:12px}
+.gear-tip.rarity-rare strong,.gear-tip.rarity-rare span{color:#e6cc8a}
+.gear-tip.rarity-magic strong,.gear-tip.rarity-magic span{color:#9baae9}
+.gear-tip.rarity-unique strong,.gear-tip.rarity-unique span{color:#d69861}
+.gear-tip pre{border-top:1px solid #594735;margin:0;padding:8px;max-height:min(65vh,450px);overflow:hidden}
+.gear-tip pre:empty{display:none}
+#gearPriority .card{grid-column:1/-1}
+#gearPriority .card h3{margin:0 0 6px}

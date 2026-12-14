@@ -1,4 +1,5 @@
 import {slots} from './profiles.mjs';
+import {seedItemLibrary,validateItemLibrary} from './item-library.mjs';
 export function defaultBuild(id,name){
  return {id,name,classIndex:3,build:"eviscerate",stage:"act1",budget:5,nodes:[],items:{},skill:"charged-slash",level:3,mode:"base",weaponSlot:"set1main",support:false,crit:null,hit:100,more:1,increased:0,extraSpeed:0,cycle:1,hits:1,wcStage:1,auto:true,checked:[],notes:""};
 }
@@ -13,8 +14,10 @@ export function validateWorkspace(raw,slots,skills){
  const items={};for(const [k,v] of Object.entries(p.items)){if(!slots.includes(k)||typeof v!=="string"||v.length>50000)throw Error("Некорректный предмет");items[k]=v}
  return {...defaultBuild(p.id,p.name),...Object.fromEntries(Object.keys(defaultBuild(p.id,p.name)).map(k=>[k,p[k]])),items,nodes:[...p.nodes],checked:[...p.checked]};
  });
- if(!ids.has(raw.active))throw Error("Не найден активный билд");return {schema:1,treeCommit:raw.treeCommit,active:raw.active,profiles};
+ if(!ids.has(raw.active))throw Error("Не найден активный билд");
+ const itemLibrary=raw.itemLibrary===undefined?seedItemLibrary(profiles):validateItemLibrary(raw.itemLibrary);
+ return {schema:1,treeCommit:raw.treeCommit,active:raw.active,profiles,itemLibrary};
 }
 export const workspaceKey='poe2-workspace-v1';
-export function loadWorkspace(manifest,catalog){const raw=localStorage.getItem(workspaceKey);if(raw){const data=validateWorkspace(JSON.parse(raw),slots,catalog.skills);if(data.treeCommit!==manifest.commit)throw Error('Снимок дерева изменился. Нужна миграция, старые данные сохранены.');return data}return {schema:1,treeCommit:manifest.commit,active:'default',profiles:[defaultBuild('default','Мой дуэлянт')]}}
+export function loadWorkspace(manifest,catalog){const raw=localStorage.getItem(workspaceKey);if(raw){const data=validateWorkspace(JSON.parse(raw),slots,catalog.skills);if(data.treeCommit!==manifest.commit)throw Error('Снимок дерева изменился. Нужна миграция, старые данные сохранены.');return data}return {schema:1,treeCommit:manifest.commit,active:'default',profiles:[defaultBuild('default','Мой дуэлянт')],itemLibrary:[]}}
 export function saveWorkspace(data,catalog){localStorage.setItem(workspaceKey,JSON.stringify(validateWorkspace(data,slots,catalog.skills)))}

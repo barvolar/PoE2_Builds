@@ -5,7 +5,7 @@ const server=spawn(process.execPath,['scripts/serve.mjs'],{stdio:'ignore'});
 let browser;
 try{
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/index.html')).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.POE2_CHROMIUM_PATH?{executablePath:process.env.POE2_CHROMIUM_PATH}:{})});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const base='http://127.0.0.1:8765';
@@ -51,7 +51,7 @@ try{
  assert.match(await page.locator('#result').textContent(),/56 DPS модели/);
  const forbidden=await page.request.get(base+'/.git/config');assert.equal(forbidden.status(),404);
  // Make the UI test deterministic; actual external artwork URLs are verified separately.
- await page.route('https://cdn.poe2db.tw/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'}));
+ if(process.env.POE2_SMOKE_REAL_ART!=='1') await page.route('https://cdn.poe2db.tw/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'}));
  await page.goto(base+'/builder.html');await page.locator('#profile option').first().waitFor({state:'attached'});
  await page.locator('#demo').click();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('30,98'));
  await page.locator('[data-tab="gear"]').click();
@@ -88,6 +88,31 @@ try{
  assert.notEqual(await page.locator('#other').inputValue(),source);
  await page.selectOption('#other',active);
  assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
+ // Equipment alternatives are shared, but equipping into one version cannot alter another.
+ await page.locator('[data-tab="gear"]').click();
+ await page.locator('#slots .slot-main').click();
+ const equippedBefore=await page.locator('#clipboard').inputValue();
+ await page.locator('#slots .slot-main').hover();
+ assert.match(await page.locator('#gearTooltip').textContent(),/Атак в секунду/);
+ assert.equal(await page.locator('#gearTooltip').isVisible(),true);
+ const alternative=['Item Class: Two Hand Swords','Rarity: Rare','Smoke Alternative','Corroded Longsword','--------','Physical Damage: 35-55','Critical Hit Chance: 5.00%','Attacks per Second: 1.30','--------','Item Level: 14'].join('\n');
+ await page.locator('#clipboard').fill(alternative);
+ await page.locator('#saveLibraryItem').click();
+ assert.match(await page.locator('#itemLibrary option:checked').textContent(),/Smoke Alternative/);
+ assert.match(await page.locator('#slots .slot-main').textContent(),/Ржавый длинный меч/);
+ assert.match(await page.locator('#libraryComparison').textContent(),/DPS модели/);
+ await page.locator('#equipLibraryItem').click();
+ assert.match(await page.locator('#slots .slot-main').textContent(),/Smoke Alternative/);
+ await page.selectOption('#profile',active);
+ await page.locator('#slots .slot-main').click();
+ assert.equal(await page.locator('#clipboard').inputValue(),equippedBefore);
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#slots .slot-main')?.textContent.includes('Ржавый длинный меч'));
+ await page.locator('[data-tab="gear"]').click();
+ await page.locator('#itemSearch').fill('Smoke Alternative');
+ assert.equal(await page.locator('#itemLibrary option').count(),1);
+ await page.selectOption('#profile',source);
+ assert.match(await page.locator('#slots .slot-main').textContent(),/Smoke Alternative/);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}
