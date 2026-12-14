@@ -14,7 +14,8 @@ const wrap=(profiles)=>({schema:1,treeCommit:manifest.commit,active:profiles[0].
 test('legacy workspace seeds real RU clipboard items once and preserves every equipped snapshot',()=>{
  const clone={...sample,id:'copy',items:{...sample.items}};
  const migrated=validateWorkspace(wrap([sample,clone]),slots,catalog.skills);
- assert.deepEqual(migrated.profiles,[sample,clone].map(x=>({...x,recoveredItems:[]})));
+ assert.deepEqual(migrated.profiles.map(x=>x.items),[sample.items,clone.items]);
+ assert.ok(migrated.profiles.every(x=>x.ascendancy===null&&x.ascNodes.length===0));
  assert.equal(migrated.itemLibrary.length,Object.keys(sample.items).length);
  assert.equal(listLibraryItems(migrated.itemLibrary,'set3main','ржавый меч')[0].text,sword);
  assert.deepEqual(validateWorkspace(JSON.parse(JSON.stringify(migrated)),slots,catalog.skills),migrated);

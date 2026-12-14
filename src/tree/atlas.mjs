@@ -80,3 +80,13 @@ export function drawTreeFrame(ctx, atlas, kind, active, x, y, radius) {
   ctx.drawImage(bitmap,frame.x,frame.y,frame.w,frame.h,x-radius,y-radius,2*radius,2*radius);
   return true;
 }
+
+export function drawAscendancyFrame(ctx, atlas, node, active, x, y, radius) {
+  if(!atlas?.frame||!Number.isFinite(radius)||radius<=0)return false;
+  const key=node.kind==='start'?'AscendancyStartNode':'AscendancyFrame'+(node.isMultipleChoice||node.isMultipleChoiceOption||node.isMultipleChoiceVariant?'Multichoice':node.kind==='notable'?'Notable':'Normal')+(active?'Allocated':'Unallocated');
+  const {frames,bitmap}=atlas.frame;
+  const frame=frameByKey(frames,'frame:'+key,bitmap.width,bitmap.height);
+  if(!frame)return false;
+  ctx.drawImage(bitmap,frame.x,frame.y,frame.w,frame.h,x-radius,y-radius,2*radius,2*radius);
+  return true;
+}

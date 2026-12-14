@@ -16,7 +16,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm run sync:tree
+      - run: npm run sync:tree-art
       - run: npm test
       - run: npm install --no-save --package-lock=false playwright@1.66.0
       - run: npx playwright install --with-deps chromium
       - run: node scripts/smoke.mjs
+      - run: node scripts/smoke-ascendancy.mjs

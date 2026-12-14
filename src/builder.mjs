@@ -1,3 +1,5 @@
+import {createAscendancyView} from './tree/ascendancy-view.mjs';
+import {ASC_LIMIT,ascendancies,validateAscendancy} from './tree/ascendancy.mjs';
 import {checkEquippedItem} from './store/item-slot-rules.mjs';
 import {loadTreeAtlas,drawTreeIcon,drawTreeFrame} from './tree/atlas.mjs';
 import {graphEdges,edgeId,closestPassive} from './tree/canvas-geometry.mjs';
@@ -10,7 +12,8 @@ import {defaultBuild,validateWorkspace,loadWorkspace,saveWorkspace,restoreSafeEq
 import {readPinnedTree} from './data/read-pinned-tree.mjs';
 import {buildGraph,restoreSelection,toggleNode} from './tree/graph.mjs';
 import {shortestRoute,suggestTargets} from './tree/routes.mjs';
-import {evaluateBuild} from './engine/build.mjs';
+import {skillSetIds,getActiveSkill,validateSkillSetup,selectActiveSkill,setSkillEnabled,addCalculationSkill,addUnmodeledSkill,calculationProfile} from './store/skill-setup.mjs';
+import {evaluateBuild,summarizeEquipment} from './engine/build.mjs';
 import {parseEquipment,weaponSummary} from './import/equipment.mjs';
 import {resolveItemArt} from './data/item-art.mjs';
 import {listLibraryItems,rememberItem,slotFamily,withLibraryItem} from './store/item-library.mjs';
@@ -28,13 +31,14 @@ const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] 
 const persist=()=>{try{saveWorkspace(data,catalog);report('Сохранено локально · '+p.name);return true}catch(e){report('Не сохранено: '+e.message);return false}};
 const commit=()=>{persist();metrics();renderRoutes();compare();select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);if(tab==='gear')renderLibraryComparison();if(tab==='tree'){renderTreePath();draw();}};
 const safeGraph=x=>buildGraph(raw,x.classIndex);
-function validateAll(next){if(next.treeCommit!==manifest.commit)throw Error('Другая версия дерева');for(const q of next.profiles)if(!restoreSelection(safeGraph(q),q.nodes,q.budget))throw Error('Разорванное дерево: '+q.name);return next}
-function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);treeEdges=graphEdges(graph,raw.nodes);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();if(tab==='tree')renderTreePath();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
-function show(t){hideTreeTooltip();tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;if(tab==='tree')renderTreePath();draw()}).catch(()=>{});renderTreePath();resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
+const ascView=createAscendancyView(raw,()=>p,()=>treeAtlas,()=>{persist();metrics();});
+function validateAll(next){if(next.treeCommit!==manifest.commit)throw Error('Другая версия дерева');for(const q of next.profiles)if(!restoreSelection(safeGraph(q),q.nodes,q.budget)||!validateAscendancy(raw,q.classIndex,q.ascendancy??null,q.ascNodes??[]))throw Error('Разорванное дерево: '+q.name);return next}
+function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);treeEdges=graphEdges(graph,raw.nodes);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;ascView.refresh();select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();if(tab==='tree')renderTreePath();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
+function show(t){hideTreeTooltip();tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='ascPanel'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;ascView.draw();if(tab==='tree')renderTreePath();draw()}).catch(()=>{});ascView.refresh();}if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;ascView.draw();if(tab==='tree')renderTreePath();draw()}).catch(()=>{});renderTreePath();resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.tab);
 function newId(){return 'p_'+crypto.randomUUID().replaceAll('-','')}
 $('profile').onchange=()=>{data.active=$('profile').value;activate()};$('version').onchange=()=>{data.active=$('version').value;activate()};
-function append(q){if(data.profiles.length>=30){report('Лимит профилей');return}Object.assign(q,restoreSafeEquipment(q.items,q.recoveredItems));rememberEquipped(q.items);data.profiles.push(q);data.active=q.id;activate()}
+function append(q){if(data.profiles.length>=30){report('Лимит профилей');return}Object.assign(q,restoreSafeEquipment(q.items,q.recoveredItems));q.skillSetup=validateSkillSetup(q.skillSetup,q,catalog.skills);q.ascendancy??=null;q.ascNodes??=[];rememberEquipped(q.items);data.profiles.push(q);data.active=q.id;activate()}
 $('new').onclick=()=>{const name=prompt('Имя нового билда','Новый билд')?.trim();if(name&&name.length<=80)append(defaultBuild(newId(),name))};
 $('clone').onclick=()=>append({...JSON.parse(JSON.stringify(p)),id:newId(),name:(p.name+' · копия').slice(0,80)});
 $('rename').onclick=()=>{const n=prompt('Имя',p.name)?.trim();if(n&&n.length<=80){p.name=n;activate()}};
@@ -145,20 +149,112 @@ $('newItem').onclick=()=>{
 };
 $('clearItem').onclick=()=>{delete p.items[slot];renderGear();commit()};
 $('legacy').onclick=()=>{if(!confirm('Перенести экипировку из старого активного профиля?'))return;const old=readProfiles();const items=old.profiles.find(x=>x.id===old.active).items;try{const next=restoreSafeEquipment({...p.items,...items},p.recoveredItems);rememberEquipped(next.items);Object.assign(p,next);renderGear();commit()}catch(e){gearNotice(e.message)}};
-function renderSkills(){select('skill',catalog.skills.map(s=>[s.id,skillNames[s.id]]),p.skill);
+const setNames={set1:'I',set2:'II',set3:'III'};
+const skillTitle=g=>g.model?skillNames[g.model]:g.name;
+const skillOptions=()=>p.skillSetup.sets[p.skillSetup.set].groups.filter(g=>g.enabled).map(g=>[g.id,skillTitle(g)]);
+function skillNotice(text){$('skillNotice').textContent=text;$('skillNotice').hidden=!text}
+function setSelectedSkill(id){selectActiveSkill(p.skillSetup,id);renderSkills();commit();}
+function changeCalculationSet(set){
+ if(!skillSetIds.includes(set))return;
+ p.skillSetup.set=set;skillNotice('');renderSkills();commit();
+}
+$('statsSet').onchange=e=>changeCalculationSet(e.target.value);
+$('statsSkill').onchange=e=>setSelectedSkill(e.target.value);
+$('skill').onchange=e=>setSelectedSkill(e.target.value);
+$('addSkill').onclick=()=>{
+ const model=catalog.skills.find(s=>s.id===$('addSkillModel').value);if(!model)return;
+ try{addCalculationSkill(p.skillSetup,model);skillNotice('');renderSkills();commit();}catch(e){skillNotice(e.message);}
+};
+$('addCustomSkill').onclick=()=>{
+ try{
+  addUnmodeledSkill(p.skillSetup,'custom_'+newId(),$('customSkillName').value,catalog.skills);
+  $('customSkillName').value='';skillNotice('');renderSkills();commit();
+ }catch(e){skillNotice(e.message);}
+};
+$('customSkillName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addCustomSkill').click()}};
+function renderSkills(){
+ const set=p.skillSetup.set, {groups,selected}=p.skillSetup.sets[set], available=groups.filter(g=>g.enabled);
+ const group=getActiveSkill(p.skillSetup);
+ $('skillSetLabel').textContent='Комплект '+setNames[set]+'. Слева можно переключить комплект или выбрать одно из добавленных умений.';
+ $('skillSetEmpty').hidden=available.length>0;
+ select('skill',skillOptions(),selected);
  renderSkillCards($('skillCards'),{
-  skills:catalog.skills.map(x=>({id:x.id,name:skillNames[x.id],type:x.id==='worldcutter'?'Умение: двуручный меч':'Умение: меч'})),
-  selectedId:p.skill,supportEnabled:p.support,icons:skillArt,onSelect:id=>{$('skill').value=id;$('skill').onchange()}
- });const s=catalog.skills.find(s=>s.id===p.skill);select('level',s.coefficients.map((_,i)=>[s.minLevel+i,'Уровень '+(s.minLevel+i)]),p.level);select('weaponSlot',slots.slice(0,6).map(k=>[k,labels[k]]),p.weaponSlot);for(const k of ['mode','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).value=p[k]??'';for(const k of ['auto','support'])$(k).checked=p[k];$('modeField').hidden=$('mode').disabled=p.skill!=='charged-slash';$('wcStageField').hidden=$('wcStage').disabled=p.skill!=='worldcutter';$('cycle').disabled=p.auto;const a=el('a','Источник коэффициентов');a.href=s.source;a.target='_blank';a.rel='noopener';$('skillInfo').replaceChildren(el('span',s.notes+' '),a)}
-$('skill').onchange=()=>{p.skill=$('skill').value;const s=catalog.skills.find(x=>x.id===p.skill);p.level=Math.max(s.minLevel,Math.min(p.level,s.minLevel+s.coefficients.length-1));p.auto=['charged-slash','cyclone'].includes(p.skill);p.mode='base';renderSkills();commit()};
-for(const k of ['mode','weaponSlot'])$(k).onchange=()=>{p[k]=$(k).value;commit()};
-for(const k of ['auto','support'])$(k).onchange=()=>{p[k]=$(k).checked;renderSkills();commit()};
-for(const k of ['level','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).onchange=()=>{const old=p[k];p[k]=k==='crit'&&$(k).value===''?null:$(k).value.trim()===''?NaN:Number($(k).value);try{validateWorkspace(data,slots,catalog.skills)}catch(e){p[k]=old;renderSkills();report(e.message);return}commit()};
-function evaluation(q){try{return {result:evaluateBuild(q,safeGraph(q),catalog)}}catch(e){return {error:e.message}}}
-function metrics(){const box=$('metrics');$('buildName').textContent=p.name+' · '+graph.className;const {result:r,error}=evaluation(p);box.replaceChildren();$('warnings').replaceChildren();$('details').textContent='';if(!r){box.append(el('p',error,'warn'));return}const metric=(name,value)=>{const d=el('div',undefined,'metric');d.append(el('small',name),el('div',value,'number'));box.append(d)};metric('DPS модели, без защиты цели',fmt(r.d.dps));metric('Средний удар карточки',fmt(r.roundedAverage));metric('Диапазон урона',r.tip.total.join('–'));metric('Урон за цикл',fmt(r.d.total));metric('Скорость (циклов/с)',fmt(1/r.cycle));metric('Очки дерева',p.nodes.length+' / '+p.budget);$('warnings').append(el('p','Только прямые попадания · крит '+fmt(r.crit)+'% · не игровой боевой DPS','warn'),el('p','Сумма базовой защиты предметов (не итог персонажа): '+Object.values(r.defence).join(' / ')),el('p','Резисты только распознанной брони: '+Object.entries(r.resistances).map(([k,v])=>k+' '+v+'%').join(' · ')),el('p','Неучтённых строк пассивок: '+r.passives.notApplied.length+'; экипировки: '+r.unknown.length));$('details').textContent='Диапазоны: '+JSON.stringify(r.tip.ranges)+'\nУчтено:\n'+r.passives.applied.map(x=>x.text).join('\n')+'\nНе учтено:\n'+r.passives.notApplied.map(x=>x.text).concat(r.unknown).join('\n')}
-function compare(){const other=data.profiles.find(x=>x.id===$('other').value),box=$('comparison');box.replaceChildren();if(!other){box.append(el('p','Нужен второй профиль.'));return}const a=evaluation(p),b=evaluation(other);box.append(el('p',p.name+': '+(a.error||fmt(a.result.d.dps)+' DPS модели')),el('p',other.name+': '+(b.error||fmt(b.result.d.dps)+' DPS модели')));if(a.result&&b.result){const same=['skill','level','mode','support','hits','hit','wcStage','auto','crit','more','increased','extraSpeed','cycle'].every(k=>p[k]===other[k]);box.append(el('p',same?'Сценарии совпадают.':'Сценарии различаются; процент прироста не выводится.',same?'good':'warn'));if(same&&a.result.d.dps>0)box.append(el('strong','Разница B к A: '+fmt((b.result.d.dps/a.result.d.dps-1)*100)+'%'))}}
+  skills:available.map(g=>({id:g.id,name:skillTitle(g),type:g.model?(g.model==='worldcutter'?'Умение: двуручный меч':'Умение: меч'):'Без модели DPS'})),
+  selectedId:selected,supportEnabled:group?.settings?.support,icons:skillArt,onSelect:setSelectedSkill
+ });
+ const models=catalog.skills.filter(m=>!available.some(g=>g.id===m.id));
+ select('addSkillModel',models.length?models.map(m=>[m.id,skillNames[m.id]]):[['','Все известные умения уже добавлены']],$('addSkillModel').value);
+ $('addSkill').disabled=$('addSkillModel').disabled=models.length===0;
+ const manager=$('manageSkillGroups'),previous=document.activeElement?.dataset.skillToggle;
+ $('skillGroupSettings').hidden=groups.length===0;manager.replaceChildren(...groups.map(g=>{
+  const label=el('label'),check=el('input');check.type='checkbox';check.checked=g.enabled;check.dataset.skillToggle=g.id;
+  check.onchange=()=>{setSkillEnabled(p.skillSetup,g.id,check.checked);renderSkills();commit();};
+  label.append(check,el('span',skillTitle(g)));return label;
+ }));
+ if(previous)Array.from(manager.querySelectorAll('input')).find(e=>e.dataset.skillToggle===previous)?.focus({preventScroll:true});
+ $('modeledSkillSettings').hidden=!group?.model;
+ if(!group?.model)return;
+ const s=catalog.skills.find(s=>s.id===group.model), cfg=group.settings;
+ select('level',s.coefficients.map((_,i)=>[s.minLevel+i,'Уровень '+(s.minLevel+i)]),cfg.level);
+ select('weaponSlot',slots.slice(0,6).filter(k=>k.startsWith(set)).map(k=>[k,labels[k]]),cfg.weaponSlot);
+ for(const k of ['mode','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).value=cfg[k]??'';
+ for(const k of ['auto','support'])$(k).checked=cfg[k];
+ $('modeField').hidden=$('mode').disabled=group.model!=='charged-slash';
+ $('wcStageField').hidden=$('wcStage').disabled=group.model!=='worldcutter';$('cycle').disabled=cfg.auto;
+ const a=el('a','Источник коэффициентов');a.href=s.source;a.target='_blank';a.rel='noopener';$('skillInfo').replaceChildren(el('span',s.notes+' '),a);
+}
+function changeSkillSetting(k,v){
+ const settings=getActiveSkill(p.skillSetup)?.settings;if(!settings)return;
+ const old=settings[k];settings[k]=v;
+ try{validateSkillSetup(p.skillSetup,p,catalog.skills);}
+ catch(e){settings[k]=old;renderSkills();skillNotice(e.message);return;}
+ // Keep the original convenience fields usable in older exports/engine entry points.
+ Object.assign(p,settings,{skill:getActiveSkill(p.skillSetup).model});
+ skillNotice('');renderSkills();commit();
+}
+for(const k of ['mode','weaponSlot'])$(k).onchange=()=>changeSkillSetting(k,$(k).value);
+for(const k of ['auto','support'])$(k).onchange=()=>changeSkillSetting(k,$(k).checked);
+for(const k of ['level','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).onchange=()=>changeSkillSetting(k,k==='crit'&&$(k).value===''?null:$(k).value.trim()===''?NaN:Number($(k).value));
+function evaluation(q){try{const input=calculationProfile(q);return {result:evaluateBuild(input,safeGraph(q),catalog),input}}catch(e){return {error:e.message}}}
+function statGroup(title,rows){
+ const section=el('section',undefined,'stats-group'),list=el('dl');
+ for(const [name,value] of rows){const row=el('div',undefined,'stats-line');row.append(el('dt',name),el('dd',value));list.append(row);}
+ section.append(el('h3',title),list);return section;
+}
+function metrics(){
+ const asc=p.ascendancy?ascendancies(raw,p.classIndex).find(x=>x.id===p.ascendancy):null;
+ $('buildName').textContent=[p.name,graph.className,asc?.name].filter(Boolean).join(' · ');
+ $('statsSet').value=p.skillSetup.set;
+ const options=skillOptions();select('statsSkill',options.length?options:[['','Нет активных умений']],getActiveSkill(p.skillSetup)?.id);
+ $('statsSkill').disabled=options.length===0;
+ const box=$('metrics'), warnings=$('warnings'), details=$('details'), {result:r,error}=evaluation(p);
+ box.replaceChildren();warnings.replaceChildren();details.textContent='';
+ if(r){
+  const hero=el('div',undefined,'stats-hero');hero.append(el('small','DPS модели, без защиты цели'),el('strong',fmt(r.d.dps)));box.append(hero);
+  box.append(statGroup('Урон умения',[
+   ['Средний удар карточки',fmt(r.roundedAverage)],['Диапазон урона',r.tip.total.join('–')],['Урон за цикл',fmt(r.d.total)],
+   ['Скорость (циклов/с)',fmt(1/r.cycle)],['Шанс крит. удара',fmt(r.crit)+'%']
+  ]));
+  warnings.append(el('p','Только прямые попадания. Это не боевой DPS с защитой цели.'));
+  details.textContent='Диапазоны: '+JSON.stringify(r.tip.ranges)+'\nУчтено:\n'+r.passives.applied.map(x=>x.text).join('\n')+'\nНе учтено:\n'+r.passives.notApplied.map(x=>x.text).concat(r.unknown).join('\n');
+ }else{
+  const note=el('p',error,'stats-unavailable');note.setAttribute('role','status');box.append(note);
+ }
+ const {defence,resistances,unknown}=r??summarizeEquipment(p);
+ $('defenceStats').replaceChildren(
+  statGroup('Персонаж',[['Очки дерева',p.nodes.length+' / '+p.budget],['Очки восхождения',(p.ascNodes?.length??0)+' / '+ASC_LIMIT]]),
+  statGroup('Защита предметов',[['Броня',fmt(defence.armour)],['Уклонение',fmt(defence.evasion)],['Энергетический щит',fmt(defence.energyShield)]]),
+  statGroup('Сопротивления от распознанной брони',[
+   ['Огонь',fmt(resistances.fire)+'%'],['Холод',fmt(resistances.cold)+'%'],['Молния',fmt(resistances.lightning)+'%'],['Хаос',fmt(resistances.chaos)+'%']
+  ])
+ );
+ if(asc)warnings.append(el('p','Эффекты восхождения пока не входят в расчёт.'));
+ warnings.append(el('p','Защита и сопротивления показаны по учтённым предметам, не по всем источникам персонажа.'),
+  el('p',(r?'Неучтённых строк пассивок: '+r.passives.notApplied.length+'; экипировки: ':'Неучтённых строк экипировки: ')+unknown.length));
+}
+function compare(){const other=data.profiles.find(x=>x.id===$('other').value),box=$('comparison');box.replaceChildren();if(!other){box.append(el('p','Нужен второй профиль.'));return}const a=evaluation(p),b=evaluation(other);box.append(el('p',p.name+': '+(a.error||fmt(a.result.d.dps)+' DPS модели')),el('p',other.name+': '+(b.error||fmt(b.result.d.dps)+' DPS модели')));if(a.result&&b.result){const same=['skill','level','mode','support','hits','hit','wcStage','auto','crit','more','increased','extraSpeed','cycle'].every(k=>a.input[k]===b.input[k]);box.append(el('p',same?'Сценарии совпадают.':'Сценарии различаются; процент прироста не выводится.',same?'good':'warn'));if(same&&a.result.d.dps>0)box.append(el('strong','Разница B к A: '+fmt((b.result.d.dps/a.result.d.dps-1)*100)+'%'))}}
 $('other').onchange=compare;
-$('klass').onchange=()=>{if(p.nodes.length&&!confirm('Сменить класс и очистить его дерево?')){$('klass').value=p.classIndex;return}p.classIndex=Number($('klass').value);p.nodes=[];activate()};
+$('klass').onchange=()=>{if((p.nodes.length||p.ascNodes?.length)&&!confirm('Сменить класс и очистить его дерево и восхождение?')){$('klass').value=p.classIndex;return}p.classIndex=Number($('klass').value);p.nodes=[];p.ascendancy=null;p.ascNodes=[];activate()};
 const passiveKinds={start:'Старт класса',keystone:'Ключевая пассивка',notable:'Значимая пассивка',socket:'Гнездо самоцвета',attribute:'Характеристика',normal:'Пассивное умение'};
 const project=n=>[n.x*scale+ox,n.y*scale+oy];
 function hideTreeTooltip(){hoverId=null;$('treeTooltip').hidden=true;}

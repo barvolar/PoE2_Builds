@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const server=spawn(process.execPath,['scripts/serve.mjs'],{stdio:'ignore'});
@@ -70,7 +70,7 @@ try{
    await route.fulfill({contentType:'image/webp',body:await artCache.get(url)});
   }catch(e){errors.push(String(e));await route.abort();}
  });
- await page.goto(base+'/builder.html');await page.locator('#profile option').first().waitFor({state:'attached'});
+ await page.goto(base+'/');await page.locator('#profile option').first().waitFor({state:'attached'});
  await page.locator('#demo').click();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('30,98'));
  await page.locator('[data-tab="gear"]').click();
  assert.equal(await page.locator('#slots .item-art').count(),5);
@@ -98,15 +98,36 @@ try{
 
  
  await page.locator('[data-tab="skills"]').click();
- assert.equal(await page.locator('#skillCards [data-skill-id]').count(),4);
+ assert.equal(await page.locator('#skillCards [data-skill-id]').count(),1);
+ assert.deepEqual(await page.locator('#statsSkill option').evaluateAll(o=>o.map(x=>x.value)),['charged-slash']);
  assert.equal(await page.locator('#skillCards [aria-pressed=true]').count(),1);
- await page.waitForFunction(()=>[...document.querySelectorAll('#skillCards .skill-card-icon')].length>=4&&[...document.querySelectorAll('#skillCards .skill-card-icon')].every(i=>i.complete&&i.naturalWidth>0));
+ await page.waitForFunction(()=>[...document.querySelectorAll('#skillCards .skill-card-icon')].length===1&&[...document.querySelectorAll('#skillCards .skill-card-icon')].every(i=>i.complete&&i.naturalWidth>0));
 
  assert.equal(await page.locator('#hits').isVisible(),false);
- await page.locator('#skills details summary').first().click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
+ await page.locator('#basicSkillSettings summary').click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
  await page.selectOption('#mode','projectiles');assert.match(await page.locator('#metrics').textContent(),/29,4/);
  await page.locator('#clone').click();await page.locator('#support').uncheck();assert.match(await page.locator('#metrics').textContent(),/24,68/);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('24,68'));
+ // Left picker follows explicitly added active skill groups and never lists a support.
+ await page.locator('[data-tab="skills"]').click();await page.selectOption('#addSkillModel','cyclone');await page.locator('#addSkill').click();
+ assert.equal(await page.locator('#statsSkill').inputValue(),'cyclone');
+ assert.deepEqual(await page.locator('#statsSkill option').evaluateAll(o=>o.map(x=>x.value)),['charged-slash','cyclone']);
+ assert.doesNotMatch(await page.locator('#metrics').textContent(),/24,68/);
+ await page.selectOption('#statsSkill','charged-slash');assert.match(await page.locator('#metrics').textContent(),/24,68/);
+ await page.locator('.skill-edit summary').click();await page.locator('#customSkillName').fill('Ледяная бомба');
+ await page.locator('#addCustomSkill').click();
+ assert.match(await page.locator('#metrics').textContent(),/нет модели DPS/);
+ assert.equal(await page.locator('#metrics .stats-hero').count(),0);
+ assert.match(await page.locator('#defenceStats').textContent(),/Броня105/);
+ await page.selectOption('#statsSet','set2');
+ assert.equal(await page.locator('#statsSkill').isDisabled(),true);
+ assert.match(await page.locator('#metrics').textContent(),/Нет активных умений/);
+ await page.selectOption('#addSkillModel','worldcutter');await page.locator('#addSkill').click();
+ assert.equal(await page.locator('#statsSkill').inputValue(),'worldcutter');
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#statsSkill').value==='worldcutter');
+ assert.equal(await page.locator('#statsSet').inputValue(),'set2');
+ await page.selectOption('#statsSet','set1');assert.match(await page.locator('#metrics').textContent(),/нет модели DPS/);
+ await page.selectOption('#statsSkill','charged-slash');assert.match(await page.locator('#metrics').textContent(),/24,68/);
  await page.locator('[data-tab="tree"]').click();assert.match(await page.locator('#points').textContent(),/5 \/ 5/);
  await page.locator('#search').fill('урон от атак');
  await page.locator('#search').press('Enter');
@@ -151,6 +172,7 @@ try{
  await page.selectOption('#other',source);
  assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
  await page.selectOption('#profile',source);
+ assert.deepEqual(await page.locator('#statsSkill option').evaluateAll(o=>o.map(x=>x.value)),['charged-slash']);
  assert.notEqual(await page.locator('#other').inputValue(),source);
  await page.selectOption('#other',active);
  assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
@@ -179,6 +201,20 @@ try{
  assert.equal(await page.locator('#itemLibrary option').count(),1);
  await page.selectOption('#profile',source);
  assert.match(await page.locator('#slots .slot-main').textContent(),/Smoke Alternative/);
+ // Independent browser context with a saved profile from before skill sets existed.
+ const legacy=await browser.newPage({viewport:{width:1280,height:800}});
+ legacy.on('pageerror',e=>errors.push(String(e)));
+ const old=JSON.parse(readFileSync('data/presets/verified-starter.json','utf8'));
+ const pin=JSON.parse(readFileSync('data/sources/passive-tree.json','utf8'));
+ old.mode='ready';
+ await legacy.addInitScript(saved=>{
+  if(!localStorage.getItem('poe2-workspace-v1'))localStorage.setItem('poe2-workspace-v1',JSON.stringify(saved));
+ },{schema:1,treeCommit:pin.commit,active:old.id,profiles:[old]});
+ await legacy.goto(base+'/');
+ await legacy.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('23,63'));
+ assert.deepEqual(await legacy.locator('#statsSkill option').evaluateAll(o=>o.map(x=>x.value)),['charged-slash']);
+ assert.equal(await legacy.evaluate(()=>JSON.parse(localStorage.getItem('poe2-workspace-v1')).profiles[0].skillSetup.sets.set1.groups.length),1);
+ await legacy.close();
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}
