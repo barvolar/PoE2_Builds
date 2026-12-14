@@ -264,6 +264,10 @@ try{
  assert.equal(imported.skillSetup.set,'set2');
  assert.equal(imported.skillSetup.sets.set2.groups[0].name,'Fireball');
  assert.equal(imported.importedSource.format,'pob2-code');
+ if(existsSync('data/generated/pob-index.json')){
+  assert.match(imported.items.set2main,/^Item Class: Wands/);
+  assert.equal(imported.recoveredItems.length,0);
+ }
  assert.match(await page.locator('#metrics').textContent(),/нет модели DPS/);
  assert.equal(await page.locator('#pobSourceReview').isVisible(),true);
  await page.setViewportSize({width:390,height:844});

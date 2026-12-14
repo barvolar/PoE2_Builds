@@ -53,3 +53,14 @@ node --test tests/pob2-import.test.mjs
 
 For regeneration the Python harness executes only the pinned printer functions
 from a trusted checkout; no PoB2 code is distributed with this reader.
+
+## Optional local item-base recognition
+
+Run `npm run sync:pob-index` before using the local builder to recognize
+more item classes. The importer uses the locally generated, version-pinned
+index: an explicit base ID must agree with the base name, and a name-only
+match must resolve to one supported class. A slot never determines an unknown
+item's class. This supplies only the missing `Item Class` header, not game
+DPS, properties, or mods that were absent in the source. Ambiguous or
+unsupported entries are kept for recovery and the original XML is preserved.
+The browser's private preview does not distribute the generated index.

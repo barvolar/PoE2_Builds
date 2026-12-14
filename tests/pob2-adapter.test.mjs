@@ -31,3 +31,20 @@ test('incompatible custom tree data is retained without activating it', {skip:!e
  assert.equal(workspace.profiles[0].ascendancy,null);
  assert.equal(workspace.profiles[0].importedSource.xml,dto.source.xml);
 });
+
+test('pinned local bases recover typed PoB item without manufacturing weapon damage', {skip:!exists||!existsSync(new URL('../data/generated/pob-index.json',import.meta.url))},async()=>{
+ const context=options(), input=read('tests/fixtures/pob2-v025.txt');
+ const {lookupPobBases}=await import('../src/data/pob-base-lookup.mjs');
+ context.lookup=lookupPobBases(readJson('data/generated/pob-index.json').bases);
+ const {workspace}=await parsePob2Transfer(input,context);
+ const q=validateWorkspace(workspace,slots,context.catalog.skills).profiles[0];
+ assert.match(q.items.set2main,/^Item Class: Wands\nRarity: RARE/);
+ assert.doesNotMatch(q.items.set2main,/Physical Damage:|Attacks per Second:/);
+ assert.deepEqual(q.recoveredItems,[]);
+ assert.match(q.importedSource.xml,/Fixture Wand/);
+ const dto=await readPob2Build(input);
+ dto.items.byId['1'].raw += '\nBase Type Id: Metadata/Items/Flasks/FourFlaskLife1';
+ const mismatch=adaptPob2(dto,context).workspace.profiles[0];
+ assert.ok(!mismatch.items.set2main);
+ assert.equal(mismatch.recoveredItems[0].slot,'set2main');
+});

@@ -1,3 +1,4 @@
+import {loadLocalPobBases} from '../data/pob-base-lookup.mjs';
 import {defaultBuild,restoreSafeEquipment} from '../store/workspace.mjs';
 import {addCalculationSkill,addUnmodeledSkill,setSkillEnabled,selectActiveSkill} from '../store/skill-setup.mjs';
 import {slots} from '../store/profiles.mjs';
@@ -13,12 +14,18 @@ function toSlot(label){
  const match=/^Weapon ([12])( Swap| Set 3)?$/.exec(label);
  return match?'set'+(match[2]===' Set 3'?3:match[2]?2:1)+(match[1]==='1'?'main':'off'):null;
 }
-function classifyItem(item){
+function classifyItem(item,lookup){
  const value=item.replace(/\r\n?/g,'\n').trim();
  const parsed=parseEquipment(value);
  if(parsed.itemClass)return value;
- // Only exact, previously verified base or unique names. Never infer class from slot.
- const candidates=itemArtCatalog.filter(row=>row.names.some(name=>name===parsed.base||name===parsed.name));
+ const idRows=value.split('\n').map(l=>/^Base Type Id:\s*(.+)$/i.exec(l.trim())).filter(Boolean);
+ const baseName=/^(?:normal|обычн)/i.test(parsed.rarity??'')?parsed.name:parsed.base;
+ if(idRows.length>1)return value;
+ const label=lookup?.({baseName,baseId:idRows[0]?.[1]});
+ if(label)return 'Item Class: '+label+'\n'+value;
+ // An explicit ID that failed corroboration must not be overridden by a name guess.
+ if(idRows.length||label===null)return value;
+ const candidates=itemArtCatalog.filter(row=>row.names.some(name=>name===(parsed.base??parsed.name)));
  const classes=[...new Set(candidates.map(x=>x.classes[1]))].filter(Boolean);
  return classes.length===1?'Item Class: '+classes[0]+'\n'+value:value;
 }
@@ -45,7 +52,7 @@ function importTree(spec,q,raw,character,warnings){
  }else warnings.push('Пассивки не совпали с узлами закреплённого дерева. Оставлены в исходнике, без подстановок.');
  if(weaponOnly.size||spec.sockets?.length||spec.masteryEffects?.length||spec.overrides?.length)warnings.push('Оружейные очки, самоцветы или особые переопределения сохранены в исходнике, но не применены.');
 }
-function importGear(dto,q,warnings){
+function importGear(dto,q,warnings,lookup){
  const active=so(dto.items.sets,dto.items.activeSetId);if(!active)return;
  const items={},recoveredItems=[];
  let ignored=0;
@@ -53,7 +60,7 @@ function importGear(dto,q,warnings){
   if(!entry.itemId||entry.itemId==='0')continue;
   const slot=toSlot(entry.name), item=dto.items.byId[entry.itemId]?.raw;
   if(!slot||!slots.includes(slot)||entry.active===false||!item||item.length>50000){ignored++;continue;}
-  const typed=classifyItem(item), check=checkItemSlot(slot,typed);
+  const typed=classifyItem(item,lookup), check=checkItemSlot(slot,typed);
   if(!check.ok||Object.hasOwn(items,slot)){
    if(recoveredItems.length<64)recoveredItems.push({slot,text:item,reason:'Из PoB2: тип предмета не определён или не подходит к ячейке.'});
    ignored++;continue;
@@ -105,7 +112,7 @@ function importSkills(dto,q,catalog,makeId,warnings){
  q.skillSetup.set=activeSet;
  if(omitted||dto.skills.sets.length>1||active.groups.some(g=>g.gems.length>1||g.gems.some(x=>x.quality)))warnings.push('Не все группы, поддержки и качество моделируются. Исходные группы сохранены в PoB2 XML.');
 }
-export function adaptPob2(dto,{raw,manifest,catalog,makeId}){
+export function adaptPob2(dto,{raw,manifest,catalog,makeId,lookup}){
  const className=dto.character.className;
  const classIndex=raw.classes.findIndex(c=>c.name===className);
  if(classIndex<0)throw Error('Не удалось однозначно определить класс в PoB2.');
@@ -115,7 +122,7 @@ export function adaptPob2(dto,{raw,manifest,catalog,makeId}){
  q.characterLevel=Number.isInteger(dto.character.level)&&dto.character.level>=1&&dto.character.level<=100?dto.character.level:null;
  const warnings=(dto.warnings??[]).slice(0,10).map(x=>String(x.message).slice(0,500));
  importTree(dto.trees.specs[(dto.trees.activeSpecIndex??1)-1],q,raw,dto.character,warnings);
- importGear(dto,q,warnings);importSkills(dto,q,catalog,makeId,warnings);
+ importGear(dto,q,warnings,lookup);importSkills(dto,q,catalog,makeId,warnings);
  warnings.unshift('Перенесено: обычных пассивок '+q.nodes.length+' · пассивок восхождения '+q.ascNodes.length+' · предметов в слотах '+Object.keys(q.items).length+'.');
  warnings.push('Конфигурация боя и точный DPS из PoB2 не переносятся. Исходник можно скачать в «Прокачке».');
  q.importedSource={format:dto.source.kind,xml:dto.source.xml,warnings:[...new Set(warnings)].slice(0,24)};
@@ -124,5 +131,7 @@ export function adaptPob2(dto,{raw,manifest,catalog,makeId}){
 export async function parsePob2Transfer(text,context){
  if(/^https?:\/\//i.test(text))throw Error('Ссылки на PoB2 пока не поддерживаются. Вставь сам код из PoB2 или открой XML.');
  const {readPob2Build}=await import('./pob2.mjs');
- return adaptPob2(await readPob2Build(text),context);
+ const dto=await readPob2Build(text);
+ const lookup=context.lookup??(dto.items.sets.length?await loadLocalPobBases():null);
+ return adaptPob2(dto,{...context,lookup});
 }
