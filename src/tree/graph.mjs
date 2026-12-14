@@ -11,7 +11,7 @@ export function buildGraph(raw,classIndex){
   const override=overrideId==null?null:raw.skillOverrides?.[overrideId];
   if(overrideId!=null&&!override)throw Error("Отсутствует переопределение "+overrideId);
   const merged={...n,...override};
-  nodes.set(id,{id,skill:merged.skill,name:merged.name||id,stats:merged.stats||[],x:n.x,y:n.y,kind:isStart?"start":merged.isKeystone?"keystone":merged.isNotable?"notable":merged.isJewelSocket?"socket":merged.isGenericAttribute?"attribute":"normal",links:new Set(),overrideId:overrideId??null});
+  nodes.set(id,{id,skill:merged.skill,icon:merged.icon??null,name:merged.name||id,stats:merged.stats||[],x:n.x,y:n.y,kind:isStart?"start":merged.isKeystone?"keystone":merged.isNotable?"notable":merged.isJewelSocket?"socket":merged.isGenericAttribute?"attribute":"normal",links:new Set(),overrideId:overrideId??null});
  }
  if(start===null)throw Error("Нет стартовой точки");
  for(const [id,n] of nodes)for(const to of [...raw.nodes[id].in,...raw.nodes[id].out].map(String)){if(to!==id&&nodes.has(to)){n.links.add(to);nodes.get(to).links.add(id)}}

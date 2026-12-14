@@ -14,7 +14,7 @@ const wrap=(profiles)=>({schema:1,treeCommit:manifest.commit,active:profiles[0].
 test('legacy workspace seeds real RU clipboard items once and preserves every equipped snapshot',()=>{
  const clone={...sample,id:'copy',items:{...sample.items}};
  const migrated=validateWorkspace(wrap([sample,clone]),slots,catalog.skills);
- assert.deepEqual(migrated.profiles,[sample,clone]);
+ assert.deepEqual(migrated.profiles,[sample,clone].map(x=>({...x,recoveredItems:[]})));
  assert.equal(migrated.itemLibrary.length,Object.keys(sample.items).length);
  assert.equal(listLibraryItems(migrated.itemLibrary,'set3main','ржавый меч')[0].text,sword);
  assert.deepEqual(validateWorkspace(JSON.parse(JSON.stringify(migrated)),slots,catalog.skills),migrated);
@@ -45,8 +45,26 @@ test('equip makes an independent profile snapshot and delete from library cannot
 test('identical CRLF copies in the same slot family dedupe; invalid clipboard and imported library rejected',()=>{
  const initial=rememberItem([],'set1main',alternative,'a').library;
  assert.deepEqual(rememberItem(initial,'set2main',alternative.replaceAll('\n','\r\n'),'b'),{library:initial,id:'a'});
- assert.throws(()=>rememberItem(initial,'set1main','no item header','b'),/редкости/);
+ assert.throws(()=>rememberItem(initial,'set1main','no item header','b'),/Класс предмета/);
  assert.throws(()=>validateItemLibrary([{id:'a',family:'bad',text:alternative}]));
  assert.throws(()=>validateItemLibrary([...initial,{...initial[0],id:'b'}]));
  assert.throws(()=>validateWorkspace({...wrap([sample]),itemLibrary:null},slots,catalog.skills));
+});
+
+test('a weapon typed into a body slot is rejected, including a forged library item',()=>{
+ assert.throws(()=>rememberItem([],'body',sword,'bad'),/нельзя надеть/);
+ const forged={id:'bad',family:'body',text:sword};
+ assert.deepEqual(listLibraryItems([forged],'body'),[]);
+ assert.throws(()=>withLibraryItem(sample,'body',forged),/нельзя надеть/);
+});
+test('migration removes incompatible slots and weapon pairs without losing the exact raw text',()=>{
+ const shield='Item Class: Bucklers\nRarity: Normal\nTest Shield\n--------';
+ const bad={...sample,items:{...sample.items,body:sword,set1off:shield}};
+ const result=validateWorkspace(wrap([bad]),slots,catalog.skills);
+ const profile=result.profiles[0];
+ assert.equal(profile.items.body,undefined);
+ assert.equal(profile.items.set1off,undefined);
+ assert.equal(profile.items.set1main,sword);
+ assert.deepEqual(profile.recoveredItems.map(({slot,text})=>[slot,text]),[['body',sword],['set1off',shield]]);
+ assert.deepEqual(validateWorkspace(JSON.parse(JSON.stringify(result)),slots,catalog.skills),result);
 });

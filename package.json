@@ -8,7 +8,8 @@
     "sync:tree": "node scripts/sync-tree.mjs",
     "start": "node scripts/serve.mjs",
     "sync:pob-index": "node scripts/sync-pob-index.mjs",
-    "verify:pob": "node scripts/pob-smoke.mjs"
+    "verify:pob": "node scripts/pob-smoke.mjs",
+    "sync:tree-art": "node scripts/sync-tree-art.mjs"
   },
   "engines": {
     "node": ">=20"

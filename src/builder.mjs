@@ -1,5 +1,10 @@
+import {checkEquippedItem} from './store/item-slot-rules.mjs';
+import {loadTreeAtlas,drawTreeIcon} from './tree/atlas.mjs';
+import {findPassiveNodes,plainPassive} from './tree/search.mjs';
+import {skillArt} from './data/skill-art.mjs';
+import {renderSkillCards} from './ui/skill-cards.mjs';
 import {slots,readProfiles} from './store/profiles.mjs';
-import {defaultBuild,validateWorkspace,loadWorkspace,saveWorkspace} from './store/workspace.mjs';
+import {defaultBuild,validateWorkspace,loadWorkspace,saveWorkspace,restoreSafeEquipment} from './store/workspace.mjs';
 import {readPinnedTree} from './data/read-pinned-tree.mjs';
 import {buildGraph,restoreSelection,toggleNode} from './tree/graph.mjs';
 import {shortestRoute,suggestTargets} from './tree/routes.mjs';
@@ -10,22 +15,23 @@ import {listLibraryItems,rememberItem,slotFamily,withLibraryItem} from './store/
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a},fmt=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2}),report=s=>$('status').textContent=s;
 const catalog=await fetch('./data/catalog.json').then(r=>r.json()),{raw,manifest}=await readPinnedTree();
 let data;try{data=loadWorkspace(manifest,catalog)}catch(e){report(e.message);throw e}
+let treeAtlas,atlasRequest,treeMatches=[],matchIds=new Set(),currentMatch=-1;
 let p,graph,focus,slot='set1main',libraryId='',tab='progress',query='',scale=.15,ox=0,oy=0,W=0,H=0,drag=null;
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
-const labels={set1main:'Комплект 1 · осн.',set1off:'Комплект 1 · доп.',set2main:'Комплект 2 · осн.',set2off:'Комплект 2 · доп.',set3main:'Комплект 3 · осн.',set3off:'Комплект 3 · доп.',helmet:'Шлем',body:'Нагрудник',gloves:'Перчатки',boots:'Сапоги',belt:'Пояс',amulet:'Амулет',ring1:'Кольцо 1',ring2:'Кольцо 2',charm1:'Талисман 1',charm2:'Талисман 2',charm3:'Талисман 3',flaskLife:'Флакон здоровья',flaskMana:'Флакон маны'};
+const labels={set1main:'Комплект 1 · осн.',set1off:'Комплект 1 · доп.',set2main:'Комплект 2 · осн.',set2off:'Комплект 2 · доп.',set3main:'Комплект 3 · осн.',set3off:'Комплект 3 · доп.',helmet:'Шлем',body:'Нагрудник',gloves:'Перчатки',boots:'Сапоги',belt:'Пояс',amulet:'Амулет',ring1:'Кольцо 1',ring2:'Кольцо 2',charm1:'Оберег 1',charm2:'Оберег 2',charm3:'Оберег 3',flaskLife:'Флакон здоровья',flaskMana:'Флакон маны'};
 const skillNames={'charged-slash':'Заряженный разрез · Charged Slash',cyclone:'Cyclone',worldcutter:'Worldcutter',eviscerate:'Eviscerate'};
-const plain=s=>String(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g,'$2').replace(/\[([^\]]+)\]/g,'$1');
+const plain=plainPassive;
 const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] of arr){const o=el('option',t);o.value=v;s.append(o)}s.value=arr.some(([v])=>String(v)===String(value))?String(value):String(arr[0]?.[0]??'');};
 const persist=()=>{try{saveWorkspace(data,catalog);report('Сохранено локально · '+p.name);return true}catch(e){report('Не сохранено: '+e.message);return false}};
 const commit=()=>{persist();metrics();renderRoutes();compare();select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);if(tab==='gear')renderLibraryComparison()};
 const safeGraph=x=>buildGraph(raw,x.classIndex);
 function validateAll(next){if(next.treeCommit!==manifest.commit)throw Error('Другая версия дерева');for(const q of next.profiles)if(!restoreSelection(safeGraph(q),q.nodes,q.budget))throw Error('Разорванное дерево: '+q.name);return next}
 function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
-function show(t){tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='tree'){resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
+function show(t){tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;draw()}).catch(()=>{});resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.tab);
 function newId(){return 'p_'+crypto.randomUUID().replaceAll('-','')}
 $('profile').onchange=()=>{data.active=$('profile').value;activate()};$('version').onchange=()=>{data.active=$('version').value;activate()};
-function append(q){if(data.profiles.length>=30){report('Лимит профилей');return}rememberEquipped(q.items);data.profiles.push(q);data.active=q.id;activate()}
+function append(q){if(data.profiles.length>=30){report('Лимит профилей');return}Object.assign(q,restoreSafeEquipment(q.items,q.recoveredItems));rememberEquipped(q.items);data.profiles.push(q);data.active=q.id;activate()}
 $('new').onclick=()=>{const name=prompt('Имя нового билда','Новый билд')?.trim();if(name&&name.length<=80)append(defaultBuild(newId(),name))};
 $('clone').onclick=()=>append({...JSON.parse(JSON.stringify(p)),id:newId(),name:(p.name+' · копия').slice(0,80)});
 $('rename').onclick=()=>{const n=prompt('Имя',p.name)?.trim();if(n&&n.length<=80){p.name=n;activate()}};
@@ -41,13 +47,13 @@ $('budget').onchange=()=>{const v=Number($('budget').value);if(!Number.isInteger
 $('notes').onchange=()=>{p.notes=$('notes').value.slice(0,10000);persist()};
 function renderRoutes(){if(!graph)return;const s=currentGuide().stages.find(x=>x.id===p.stage);const box=$('routes');box.replaceChildren();if(p.classIndex!==3){box.append(el('p','Рекомендации рассчитаны для дуэлянта.','warn'));return}const starter={name:'Guts and Glory',ids:['44605']};const groups=s.treeGroup==='late'?['early','middle','late']:s.treeGroup==='middle'?['early','middle']:['early'];const targets=[starter,...groups.flatMap(k=>catalog.targets[k]||[])];const routes=suggestTargets(graph,new Set(p.nodes),targets,p.budget);for(const r of routes.slice(0,12)){const row=el('div',undefined,'card route'),b=el('button',r.fits?'Добавить путь':'Посмотреть');b.onclick=()=>{if(r.fits){p.nodes=[...p.nodes,...r.route];commit()}focus=r.id;show('tree');center(graph.nodes.get(focus),.17);treeInfo()};row.append(el('span',r.name+' · '+r.route.length+' очк.'+(r.fits?'':' · не хватает очков')),b);box.append(row)}if(!routes.length)box.append(el('p','Нет доступных подтверждённых целей.'))}
 function renderGear(){
- $('gearTooltip').hidden=true;
+ gearNotice('');$('gearTooltip').hidden=true;
  const set=$('gearSet').value||'1',box=$('slots'),visible=['set'+set+'main','helmet','set'+set+'off','ring1','body','amulet','ring2','gloves','belt','boots','flaskLife','charm1','charm2','charm3','flaskMana'];
  if(!visible.includes(slot))slot='set'+set+'main';
  box.replaceChildren();
  for(const id of visible){const raw=p.items[id],key=id.startsWith('set')?(id.endsWith('main')?'main':'off'):id,b=el('button',undefined,'equipment-slot slot-'+key);b.classList.toggle('active',id===slot);b.classList.toggle('filled',!!raw);const item=raw?parseEquipment(raw):null,art=resolveItemArt(item);b.append(el('small',labels[id],'slot-label'));if(art){const image=el('img',undefined,'item-art');image.alt='';image.referrerPolicy='no-referrer';image.decoding='async';image.addEventListener('error',()=>{image.remove();b.classList.remove('has-art')},{once:true});b.classList.add('has-art');image.src=art.url;b.append(image)}b.append(el('span',item?.name||'Пусто','slot-item'));if(item){const rarity=String(item.rarity||'').toLowerCase();const tier=/редкий|rare/.test(rarity)?'rare':/уникальный|unique/.test(rarity)?'unique':/магический|magic/.test(rarity)?'magic':'normal';b.classList.add('rarity-'+tier);if(item.base&&item.base!==item.name)b.append(el('span',item.base,'slot-base'));const w=weaponSummary(item);if(w?.total!=null)b.append(el('span',fmt(w.total)+' DPS оружия','slot-base'));attachGearTooltip(b,item,raw,tier)}else b.classList.add('empty');b.setAttribute('aria-pressed',String(id===slot));b.onclick=()=>{slot=id;renderGear()};box.append(b)}
  select('gearList',visible.map(id=>[id,labels[id]+' · '+(p.items[id]?(parseEquipment(p.items[id]).name||'Предмет'):'Пусто')]),slot);
- $('slotName').textContent=labels[slot];$('clipboard').value=p.items[slot]||'';$('itemSearch').value=$('itemSearch').dataset.family===slotFamily(slot)?$('itemSearch').value:'';$('itemSearch').dataset.family=slotFamily(slot);itemInfo();renderGearPriority();renderLibrary()
+ $('slotName').textContent=labels[slot];$('clipboard').value=p.items[slot]||'';$('itemSearch').value=$('itemSearch').dataset.family===slotFamily(slot)?$('itemSearch').value:'';$('itemSearch').dataset.family=slotFamily(slot);itemInfo();renderGearPriority();renderLibrary();renderRecoveredGear()
 }
 function attachGearTooltip(button,item,raw,tier){
  const tip=$('gearTooltip');
@@ -69,6 +75,15 @@ function attachGearTooltip(button,item,raw,tier){
 function renderGearPriority(){const box=$('gearPriority');box.hidden=!$('showPriority').checked;box.replaceChildren();if(box.hidden)return;const stage=currentGuide().stages.find(x=>x.id===p.stage),family=slotFamily(slot),key=family==='ring'?'rings':/Hand$/.test(family)?'weapon':family,values=catalog.gear[key];const card=el('div',undefined,'card');card.append(el('h3',labels[slot]+' · '+stage.label),el('p',values?values.join(' → '):'Нет подтверждённых приоритетов для этого слота.'),el('p','Примечание этапа: '+stage.gear,'muted'));box.append(card)}
 $('gearSet').onchange=renderGear;$('gearList').onchange=()=>{slot=$('gearList').value;renderGear()};$('showPriority').onchange=renderGearPriority;
 function itemInfo(){try{const raw=$('clipboard').value;if(!raw){$('itemInfo').textContent='';return}const a=parseEquipment(raw),w=weaponSummary(a);$('itemInfo').textContent=(a.name||'Предмет')+'\n'+(w?'Сырой DPS оружия: '+(w.total===null?'неизвестно':fmt(w.total))+'\n':'')+'Броня / уклонение / щит: '+Object.values(a.defence).map(v=>v??'—').join(' / ')+'\n'+a.warnings.join('\n')+'\n'+a.unparsed.join('\n')}catch(e){$('itemInfo').textContent=e.message}}
+function gearNotice(message){$('gearNotice').textContent=message;$('gearNotice').hidden=!message;if(message)report(message)}
+function renderRecoveredGear(){
+ const box=$('recoveredItems');box.replaceChildren();$('recoveredGear').hidden=!p.recoveredItems?.length;
+ for(const entry of p.recoveredItems||[]){
+  const button=el('button','В редактор');button.type='button';
+  button.onclick=()=>{$('clipboard').value=entry.text;itemInfo();$('clipboard').focus();};
+  box.append(el('p',(parseEquipment(entry.text).name||'Предмет')+' · '+entry.reason),button);
+ }
+}
 function selectedLibraryItem(){return data.itemLibrary.find(a=>a.id===libraryId&&a.family===slotFamily(slot))}
 function renderLibrary(){
  const items=listLibraryItems(data.itemLibrary,slot,$('itemSearch').value);
@@ -80,10 +95,12 @@ function renderLibrary(){
 function renderLibraryComparison(){
  const item=selectedLibraryItem(),box=$('libraryComparison');box.replaceChildren();
  const current=!!item&&item.text===p.items[slot];
- $('equipLibraryItem').disabled=!item||current;
+ const validity=item?checkEquippedItem(slot,item.text,p.items):null;
+ $('equipLibraryItem').disabled=!item||current||!validity?.ok;
  $('copyLibraryItem').disabled=!item;
  $('deleteLibraryItem').disabled=!item;
  if(!item||current)return;
+ if(!validity.ok){box.append(el('p',validity.reason,'warn'));return;}
  const existing=evaluation(p),alternative=evaluation(withLibraryItem(p,slot,item));
  box.append(el('strong','Замена в текущей версии'));
  if(existing.result&&alternative.result){
@@ -100,21 +117,23 @@ function renderLibraryComparison(){
 }
 $('itemSearch').oninput=renderLibrary;
 $('itemLibrary').onchange=()=>{libraryId=$('itemLibrary').value;renderLibraryComparison()};
-$('equipLibraryItem').onclick=()=>{const item=selectedLibraryItem();if(!item)return;p.items=withLibraryItem(p,slot,item).items;renderGear();commit()};
+$('equipLibraryItem').onclick=()=>{const item=selectedLibraryItem();if(!item)return;try{p.items=withLibraryItem(p,slot,item).items;renderGear();commit()}catch(e){gearNotice(e.message)}};
 $('copyLibraryItem').onclick=()=>{const item=selectedLibraryItem();if(item){$('clipboard').value=item.text;itemInfo();$('clipboard').focus()}};
 $('deleteLibraryItem').onclick=()=>{const item=selectedLibraryItem();if(!item||!confirm('Убрать предмет из библиотеки? Надетые копии останутся.'))return;data.itemLibrary=data.itemLibrary.filter(a=>a.id!==item.id);renderLibrary();commit()};
 function saveItemFromEditor(equip){
  try{
-  const saved=rememberItem(data.itemLibrary,slot,$('clipboard').value,newId());libraryId=saved.id;data.itemLibrary=saved.library;
+  const text=$('clipboard').value;
+  if(equip){const compatible=checkEquippedItem(slot,text,p.items);if(!compatible.ok)throw Error(compatible.reason);}
+  const saved=rememberItem(data.itemLibrary,slot,text,newId());libraryId=saved.id;data.itemLibrary=saved.library;gearNotice('');
   $('itemSearch').value='';
   if(equip){p.items=withLibraryItem(p,slot,selectedLibraryItem()).items;renderGear()}else renderLibrary();
   commit();
- }catch(e){report(e.message)}
+ }catch(e){gearNotice(e.message)}
 }
 function rememberEquipped(items){
  for(const [id,text] of Object.entries(items))try{data.itemLibrary=rememberItem(data.itemLibrary,id,text,newId()).library}catch{/* Existing legacy snapshots are preserved even when the library is full or undecodable. */}
 }
-$('clipboard').oninput=itemInfo;
+$('clipboard').oninput=()=>{gearNotice('');itemInfo()};
 $('saveItem').onclick=()=>saveItemFromEditor(true);
 $('saveLibraryItem').onclick=()=>saveItemFromEditor(false);
 $('newItem').onclick=()=>{
@@ -122,8 +141,12 @@ $('newItem').onclick=()=>{
  itemInfo();$('clipboard').focus();const position=$('clipboard').value.indexOf('\n');$('clipboard').setSelectionRange(position,position);
 };
 $('clearItem').onclick=()=>{delete p.items[slot];renderGear();commit()};
-$('legacy').onclick=()=>{if(!confirm('Перенести экипировку из старого активного профиля?'))return;const old=readProfiles();const items=old.profiles.find(x=>x.id===old.active).items;rememberEquipped({...p.items,...items});p.items={...p.items,...items};renderGear();commit()};
-function renderSkills(){select('skill',catalog.skills.map(s=>[s.id,skillNames[s.id]]),p.skill);const s=catalog.skills.find(s=>s.id===p.skill);select('level',s.coefficients.map((_,i)=>[s.minLevel+i,'Уровень '+(s.minLevel+i)]),p.level);select('weaponSlot',slots.slice(0,6).map(k=>[k,labels[k]]),p.weaponSlot);for(const k of ['mode','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).value=p[k]??'';for(const k of ['auto','support'])$(k).checked=p[k];$('mode').disabled=p.skill!=='charged-slash';$('wcStage').disabled=p.skill!=='worldcutter';$('cycle').disabled=p.auto;const a=el('a','Источник коэффициентов');a.href=s.source;a.target='_blank';a.rel='noopener';$('skillInfo').replaceChildren(el('span',s.notes+' '),a)}
+$('legacy').onclick=()=>{if(!confirm('Перенести экипировку из старого активного профиля?'))return;const old=readProfiles();const items=old.profiles.find(x=>x.id===old.active).items;try{const next=restoreSafeEquipment({...p.items,...items},p.recoveredItems);rememberEquipped(next.items);Object.assign(p,next);renderGear();commit()}catch(e){gearNotice(e.message)}};
+function renderSkills(){select('skill',catalog.skills.map(s=>[s.id,skillNames[s.id]]),p.skill);
+ renderSkillCards($('skillCards'),{
+  skills:catalog.skills.map(x=>({id:x.id,name:skillNames[x.id],type:x.id==='worldcutter'?'Умение: двуручный меч':'Умение: меч'})),
+  selectedId:p.skill,supportEnabled:p.support,icons:skillArt,onSelect:id=>{$('skill').value=id;$('skill').onchange()}
+ });const s=catalog.skills.find(s=>s.id===p.skill);select('level',s.coefficients.map((_,i)=>[s.minLevel+i,'Уровень '+(s.minLevel+i)]),p.level);select('weaponSlot',slots.slice(0,6).map(k=>[k,labels[k]]),p.weaponSlot);for(const k of ['mode','wcStage','cycle','hits','crit','hit','increased','more','extraSpeed'])$(k).value=p[k]??'';for(const k of ['auto','support'])$(k).checked=p[k];$('modeField').hidden=$('mode').disabled=p.skill!=='charged-slash';$('wcStageField').hidden=$('wcStage').disabled=p.skill!=='worldcutter';$('cycle').disabled=p.auto;const a=el('a','Источник коэффициентов');a.href=s.source;a.target='_blank';a.rel='noopener';$('skillInfo').replaceChildren(el('span',s.notes+' '),a)}
 $('skill').onchange=()=>{p.skill=$('skill').value;const s=catalog.skills.find(x=>x.id===p.skill);p.level=Math.max(s.minLevel,Math.min(p.level,s.minLevel+s.coefficients.length-1));p.auto=['charged-slash','cyclone'].includes(p.skill);p.mode='base';renderSkills();commit()};
 for(const k of ['mode','weaponSlot'])$(k).onchange=()=>{p[k]=$(k).value;commit()};
 for(const k of ['auto','support'])$(k).onchange=()=>{p[k]=$(k).checked;renderSkills();commit()};
@@ -137,14 +160,67 @@ function treeInfo(){$('points').textContent='Распределено '+p.nodes.
 $('allocate').onclick=()=>{const r=toggleNode(graph,new Set(p.nodes),focus,p.budget);if(!r.ok){report(r.reason);return}p.nodes=[...r.selected];treeInfo();commit()};
 $('route').onclick=()=>{const r=shortestRoute(graph,new Set(p.nodes),focus);if(r&&r.length+p.nodes.length<=p.budget){p.nodes.push(...r);treeInfo();commit()}};
 $('resetTree').onclick=()=>{if(confirm('Сбросить дерево этого профиля?')){p.nodes=[];treeInfo();commit()}};
-function matches(n){return (plain(n.name)+' '+n.stats.map(plain).join(' ')+' '+n.id).toLowerCase().includes(query)}
-function search(){query=$('search').value.trim().toLowerCase();$('matches').replaceChildren();if(query)for(const n of [...graph.nodes.values()].filter(matches).slice(0,60)){const b=el('button',plain(n.name)+' · '+n.id);b.onclick=()=>{focus=n.id;center(n,Math.max(scale,.16));treeInfo()};$('matches').append(b)}draw()}
+function renderTreeMatches(){
+ $('matchCount').textContent=!query?'Введите запрос':!treeMatches.length?'Нет совпадений':(currentMatch<0?'':(currentMatch+1)+' / ')+treeMatches.length;
+ for(const id of ['prevMatch','nextMatch'])$(id).disabled=!treeMatches.length;
+ for(const entry of $('matches').children)entry.setAttribute('aria-current',String(entry.dataset.node===treeMatches[currentMatch]?.id));
+}
+function moveMatch(next){
+ if(!treeMatches.length)return;
+ currentMatch=(next+treeMatches.length)%treeMatches.length;
+ const n=treeMatches[currentMatch];focus=n.id;
+ center(n,Math.max(scale,.20));renderTreeMatches();treeInfo();
+}
+function search(){
+ query=$('search').value.trim();treeMatches=findPassiveNodes(graph,query);matchIds=new Set(treeMatches.map(n=>n.id));
+ currentMatch=-1;$('matches').replaceChildren();
+ for(const [i,n] of treeMatches.slice(0,60).entries()){
+  const b=el('button',plain(n.name)+' · '+n.id);b.dataset.node=n.id;b.onclick=()=>moveMatch(i);$('matches').append(b);
+ }
+ renderTreeMatches();draw();
+}
 $('search').oninput=search;
+$('search').onkeydown=e=>{
+ if(e.key==='Enter'){e.preventDefault();moveMatch(currentMatch<0?(e.shiftKey?treeMatches.length-1:0):currentMatch+(e.shiftKey?-1:1));}
+ if(e.key==='Escape'){e.preventDefault();$('search').value='';search();}
+};
+$('prevMatch').onclick=()=>moveMatch(currentMatch<0?treeMatches.length-1:currentMatch-1);
+$('nextMatch').onclick=()=>moveMatch(currentMatch+1);
+document.addEventListener('keydown',e=>{if(tab==='tree'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('search').focus();$('search').select()}});
 function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe(canvas);
 function center(n,s){if(!n)return;scale=s;ox=W/2-n.x*scale;oy=H/2-n.y*scale;draw()}
 function rad(n){return Math.max(2,Math.min(13,(n.kind==='start'?95:n.kind==='keystone'?75:n.kind==='notable'?55:35)*scale))}
-function draw(){if(!graph||!W||!H)return;ctx.fillStyle='#111719';ctx.fillRect(0,0,W,H);const active=new Set([graph.start,...p.nodes]),pos=n=>[n.x*scale+ox,n.y*scale+oy];for(const on of [false,true]){ctx.beginPath();for(const [id,n] of graph.nodes)for(const to of n.links){if(id>=to||(active.has(id)&&active.has(to))!==on)continue;const [x,y]=pos(n),[a,b]=pos(graph.nodes.get(to));if((x<-20&&a<-20)||(x>W+20&&a>W+20)||(y<-20&&b<-20)||(y>H+20&&b>H+20))continue;ctx.moveTo(x,y);ctx.lineTo(a,b)}ctx.strokeStyle=on?'#e7bb67':'#394446';ctx.lineWidth=on?2:1;ctx.stroke()}for(const [id,n] of graph.nodes){const [x,y]=pos(n);if(x<-20||y<-20||x>W+20||y>H+20)continue;ctx.beginPath();ctx.arc(x,y,rad(n),0,Math.PI*2);ctx.fillStyle=active.has(id)?'#e5b66b':query&&matches(n)?'#8bd9ae':n.kind==='keystone'?'#9b7958':n.kind==='notable'?'#7b8a8b':'#354448';ctx.fill();ctx.strokeStyle=id===focus?'#fff':'#899699';ctx.stroke()}}
+function draw(){
+ if(!graph||!W||!H)return;
+ const background=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)/8,W/2,H/2,Math.max(W,H)/1.4);
+ background.addColorStop(0,'#1b2020');background.addColorStop(1,'#0e1114');ctx.fillStyle=background;ctx.fillRect(0,0,W,H);
+ const active=new Set([graph.start,...p.nodes]),pos=n=>[n.x*scale+ox,n.y*scale+oy];
+ for(const on of [false,true]){
+  ctx.beginPath();
+  for(const [id,n] of graph.nodes)for(const to of n.links){
+   if(id>=to||(active.has(id)&&active.has(to))!==on)continue;
+   const [x,y]=pos(n),[a,b]=pos(graph.nodes.get(to));
+   if((x<-20&&a<-20)||(x>W+20&&a>W+20)||(y<-20&&b<-20)||(y>H+20&&b>H+20))continue;
+   ctx.moveTo(x,y);ctx.lineTo(a,b);
+  }
+  ctx.strokeStyle=on?'#e7bb67':'#394446';ctx.lineWidth=on?2:1;ctx.stroke();
+ }
+ let drawnIcons=0;
+ for(const [id,n] of graph.nodes){
+  const [x,y]=pos(n);if(x<-20||y<-20||x>W+20||y>H+20)continue;
+  const r=rad(n),isActive=active.has(id),isMatch=matchIds.has(id),focused=id===focus;
+  ctx.globalAlpha=query&&!isMatch&&!focused&&!isActive ? .38 : 1;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=isActive?'#725737':n.kind==='keystone'?'#514238':n.kind==='notable'?'#39464a':'#263339';ctx.fill();
+  if(r>=4&&drawTreeIcon(ctx,treeAtlas,n.icon,isActive,x,y,r*1.10))drawnIcons++;
+  ctx.globalAlpha=1;
+  if(isMatch||focused||isActive){
+   ctx.beginPath();ctx.arc(x,y,r+(isMatch?2:1),0,Math.PI*2);
+   ctx.strokeStyle=focused?'#fff0c2':isMatch?'#7ceab8':'#e5b66b';ctx.lineWidth=isMatch||focused?2:1;ctx.stroke();
+  }
+ }
+ canvas.dataset.drawnIcons=String(drawnIcons);
+}
 function zoom(f,x=W/2,y=H/2){const n=Math.max(.012,Math.min(.8,scale*f));ox=x-(x-ox)*n/scale;oy=y-(y-oy)*n/scale;scale=n;draw()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)};
 canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,ox,oy,moved:false};canvas.setPointerCapture(e.pointerId)};

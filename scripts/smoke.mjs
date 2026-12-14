@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const server=spawn(process.execPath,['scripts/serve.mjs'],{stdio:'ignore'});
@@ -50,8 +51,25 @@ try{
  await page.locator('#useTree').uncheck();
  assert.match(await page.locator('#result').textContent(),/56 DPS модели/);
  const forbidden=await page.request.get(base+'/.git/config');assert.equal(forbidden.status(),404);
- // Make the UI test deterministic; actual external artwork URLs are verified separately.
- if(process.env.POE2_SMOKE_REAL_ART!=='1') await page.route('https://cdn.poe2db.tw/**',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'}));
+ // The browser sandbox may not route CDN traffic directly. The optional real-art
+ // run downloads and validates the original bytes with Node, then sends them to Chromium.
+ const artCache=new Map();
+ await page.route('https://cdn.poe2db.tw/**',async route=>{
+  if(process.env.POE2_SMOKE_REAL_ART!=='1')return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'});
+  const url=route.request().url();
+  try{
+   if(!artCache.has(url))artCache.set(url,(async()=>{
+    const r=await fetch(url,{signal:AbortSignal.timeout(15000)});
+    assert.equal(r.status,200);
+    assert.equal(r.headers.get('content-type')?.split(';')[0],'image/webp');
+    const bytes=Buffer.from(await r.arrayBuffer());
+    assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+    return bytes;
+   })());
+   await route.fulfill({contentType:'image/webp',body:await artCache.get(url)});
+  }catch(e){errors.push(String(e));await route.abort();}
+ });
  await page.goto(base+'/builder.html');await page.locator('#profile option').first().waitFor({state:'attached'});
  await page.locator('#demo').click();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('30,98'));
  await page.locator('[data-tab="gear"]').click();
@@ -66,12 +84,42 @@ try{
  assert.equal(await page.locator('#slots .item-art').count(),5);
  await page.locator('#showPriority').check();assert.equal(await page.locator('#gearPriority').isVisible(),true);
  await page.locator('#showPriority').uncheck();
+ // Only compatible equipment is listed and neither save action may bypass slot checks.
+ const rawSword=await page.locator('#clipboard').inputValue();
+ await page.locator('#slots .slot-body').click();
+ const bodyBefore=await page.locator('#slots .slot-body').textContent();
+ await page.locator('#clipboard').fill(rawSword);
+ await page.locator('#saveItem').click();
+ assert.match(await page.locator('#gearNotice').textContent(),/нельзя надеть/);
+ assert.equal(await page.locator('#slots .slot-body').textContent(),bodyBefore);
+ await page.locator('#saveLibraryItem').click();
+ assert.match(await page.locator('#gearNotice').textContent(),/нельзя надеть/);
+ await page.locator('#slots .slot-main').click();
+
  
- await page.locator('[data-tab="skills"]').click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
+ await page.locator('[data-tab="skills"]').click();
+ assert.equal(await page.locator('#skillCards [data-skill-id]').count(),4);
+ assert.equal(await page.locator('#skillCards [aria-pressed=true]').count(),1);
+ await page.waitForFunction(()=>[...document.querySelectorAll('#skillCards .skill-card-icon')].length>=4&&[...document.querySelectorAll('#skillCards .skill-card-icon')].every(i=>i.complete&&i.naturalWidth>0));
+
+ assert.equal(await page.locator('#hits').isVisible(),false);
+ await page.locator('#skills details summary').first().click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
  await page.selectOption('#mode','projectiles');assert.match(await page.locator('#metrics').textContent(),/29,4/);
  await page.locator('#clone').click();await page.locator('#support').uncheck();assert.match(await page.locator('#metrics').textContent(),/24,68/);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('24,68'));
  await page.locator('[data-tab="tree"]').click();assert.match(await page.locator('#points').textContent(),/5 \/ 5/);
+ await page.locator('#search').fill('урон от атак');
+ await page.locator('#search').press('Enter');
+ assert.match(await page.locator('#matchCount').textContent(),/^1 \/ /);
+ await page.locator('#search').fill('59915');
+ await page.locator('#search').press('Enter');
+ assert.match(await page.locator('#nodeStats').textContent(),/ID 59915/);
+ if(existsSync('data/generated/tree-art')){
+  await page.waitForFunction(()=>Number(document.querySelector('#canvas').dataset.drawnIcons)>0);
+ }
+ await page.locator('#search').press('Escape');
+ assert.equal(await page.locator('#matches button').count(),0);
+
  await page.locator('[data-tab="compare"]').click();
  const active=await page.locator('#profile').inputValue();
  const alternatives=await page.locator('#other option').evaluateAll(options=>options.map(o=>o.value));

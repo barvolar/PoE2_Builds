@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const port=Number(process.env.POE2_PORT||8765);
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
-const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
+const mime={'.webp':'image/webp','.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
 const pages=new Set(['index.html','tree.html','planner.html','equipment.html','builder.html']);
 const server=createServer(async(req,res)=>{
  try{

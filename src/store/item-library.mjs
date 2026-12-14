@@ -1,5 +1,6 @@
 import {parseEquipment} from '../import/equipment.mjs';
 import {slots} from './profiles.mjs';
+import {checkItemSlot,checkEquippedItem} from './item-slot-rules.mjs';
 
 const MAX_ITEMS=300,MAX_CHARS=1_000_000;
 const families=new Set(slots.map(slotFamily));
@@ -40,7 +41,8 @@ export function seedItemLibrary(profiles){
 }
 
 export function rememberItem(library,slot,text,id){
- const family=slotFamily(slot), parsed=parseEquipment(text);
+ const family=slotFamily(slot), parsed=parseEquipment(text), compatible=checkItemSlot(slot,text);
+ if(!compatible.ok)throw Error(compatible.reason);
  if(!family||!parsed.rarity||!parsed.name)throw Error('Добавь строки редкости и названия или вставь предмет из игры');
  const normalized=canon(text), existing=library.find(a=>a.family===family&&canon(a.text)===normalized);
  if(existing)return {library,id:existing.id};
@@ -49,10 +51,12 @@ export function rememberItem(library,slot,text,id){
 
 export function listLibraryItems(library,slot,query=''){
  const match=String(query).toLowerCase().trim().split(/\s+/).filter(Boolean);
- return library.filter(a=>a.family===slotFamily(slot)&&(!match.length||match.every(m=>a.text.toLowerCase().includes(m))));
+ return library.filter(a=>a.family===slotFamily(slot)&&checkItemSlot(slot,a.text).ok&&(!match.length||match.every(m=>a.text.toLowerCase().includes(m))));
 }
 
 export function withLibraryItem(profile,slot,item){
  if(!item||item.family!==slotFamily(slot)||typeof item.text!=='string')throw Error('Предмет не относится к этому слоту');
+ const compatible=checkEquippedItem(slot,item.text,profile.items);
+ if(!compatible.ok)throw Error(compatible.reason);
  return {...profile,items:{...profile.items,[slot]:item.text}};
 }
