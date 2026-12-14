@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "sync:tree": "node scripts/sync-tree.mjs"
   },
   "engines": {
     "node": ">=20"

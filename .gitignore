@@ -3,3 +3,4 @@ node_modules/
 .env.*
 coverage/
 *.local.json
+data/generated/
