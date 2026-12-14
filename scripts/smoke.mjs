@@ -50,6 +50,14 @@ try{
  await page.locator('#useTree').uncheck();
  assert.match(await page.locator('#result').textContent(),/56 DPS модели/);
  const forbidden=await page.request.get(base+'/.git/config');assert.equal(forbidden.status(),404);
+ await page.goto(base+'/builder.html');await page.locator('#profile option').first().waitFor({state:'attached'});
+ await page.locator('#demo').click();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('30,98'));
+ await page.locator('[data-tab="skills"]').click();await page.selectOption('#mode','ready');assert.match(await page.locator('#metrics').textContent(),/23,63/);
+ await page.selectOption('#mode','projectiles');assert.match(await page.locator('#metrics').textContent(),/29,4/);
+ await page.locator('#clone').click();await page.locator('#support').uncheck();assert.match(await page.locator('#metrics').textContent(),/24,68/);
+ await page.reload();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('24,68'));
+ await page.locator('[data-tab="tree"]').click();assert.match(await page.locator('#points').textContent(),/5 \/ 5/);
+ await page.locator('[data-tab="compare"]').click();assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}
