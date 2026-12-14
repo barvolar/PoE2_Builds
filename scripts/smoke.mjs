@@ -57,7 +57,22 @@ try{
  await page.locator('#clone').click();await page.locator('#support').uncheck();assert.match(await page.locator('#metrics').textContent(),/24,68/);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('24,68'));
  await page.locator('[data-tab="tree"]').click();assert.match(await page.locator('#points').textContent(),/5 \/ 5/);
- await page.locator('[data-tab="compare"]').click();assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
+ await page.locator('[data-tab="compare"]').click();
+ const active=await page.locator('#profile').inputValue();
+ const alternatives=await page.locator('#other option').evaluateAll(options=>options.map(o=>o.value));
+ assert.ok(alternatives.length>=2);
+ assert.ok(!alternatives.includes(active));
+ for(const id of alternatives){await page.selectOption('#other',id);assert.notEqual(await page.locator('#other').inputValue(),active);assert.doesNotMatch(await page.locator('#comparison').textContent(),/Нужен второй профиль/)}
+ const original=await page.locator('#profile option').evaluateAll(options=>options.find(o=>o.textContent.includes('копия'))?.value);
+ assert.equal(original,active);
+ const source=await page.locator('#profile option').evaluateAll(options=>options.find(o=>!o.textContent.includes('копия')&&o.value!=='default')?.value);
+ assert.ok(source);
+ await page.selectOption('#other',source);
+ assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
+ await page.selectOption('#profile',source);
+ assert.notEqual(await page.locator('#other').inputValue(),source);
+ await page.selectOption('#other',active);
+ assert.match(await page.locator('#comparison').textContent(),/Сценарии различаются/);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}
