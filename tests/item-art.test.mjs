@@ -22,3 +22,13 @@ test('Russian magic affixes and English base names resolve',()=>{
  assert.equal(resolveItemArt({itemClass:'Two Handed Swords',rarity:'Normal',name:'Corroded Longsword'}).names[0],'Ржавый длинный меч');
  assert.equal(new Set(itemArtCatalog.map(r=>r.url)).size,itemArtCatalog.length);
 });
+
+test('unique art is matched by unique name and not by normal base name',()=>{
+ const art=resolveItemArt({itemClass:'Одноручные мечи',rarity:'Уникальный',name:'Зелёный бивень',base:'Алтарный меч'});
+ assert.ok(art?.unique);
+ assert.match(art.url,/Greentusk\.webp$/);
+ assert.equal(resolveItemArt({itemClass:'Одноручные мечи',rarity:'Редкий',name:'Зелёный бивень',base:'Алтарный меч'}),null);
+});
+test('unverified magic item does not inherit a partial base match',()=>{
+ assert.equal(resolveItemArt({itemClass:'Одноручные мечи',rarity:'Волшебный',name:'Рассекающий Обугленный короткий меч впитывания'}),null);
+});
