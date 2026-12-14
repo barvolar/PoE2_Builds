@@ -93,10 +93,8 @@
     }
   },
   "unknown": [
-    "other equipment modifiers",
-    "allocated passives",
-    "temporary buffs",
-    "exact unrounded attack rate",
+    "temporary buffs / recent kill state",
+    "reason for ready spin damage discrepancy",
     "actual damage to enemies"
   ],
   "withoutSupport": {
@@ -168,5 +166,263 @@
       "aps": 1.38,
       "dps": 34.06
     }
+  },
+  "passiveSelection": {
+    "ids": [
+      "59915",
+      "2455",
+      "48588",
+      "13081",
+      "44605"
+    ],
+    "source": "matched screenshot node coordinates and links to pinned official tree",
+    "unconditionalIncreasedAttack": 51,
+    "conditionalKillBonus": 10,
+    "confidence": "visually inferred"
+  },
+  "reconstruction": {
+    "source": "weapon, armour, passive selection; comparison with per-type rounded model",
+    "cases": [
+      {
+        "support": false,
+        "mode": "base",
+        "tip": {
+          "ranges": {
+            "physical": [
+              4,
+              6
+            ],
+            "fire": [
+              1,
+              4
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              12,
+              25
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            17,
+            35
+          ],
+          "average": 27.3
+        },
+        "timing": {
+          "aps": 1.5847,
+          "attackTime": 0.6310342651605982,
+          "displayAPS": 1.58
+        },
+        "exact": true,
+        "tooltipDPS": 43.134
+      },
+      {
+        "support": false,
+        "mode": "ready",
+        "tip": {
+          "ranges": {
+            "physical": [
+              4,
+              6
+            ],
+            "fire": [
+              1,
+              4
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              12,
+              25
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            17,
+            35
+          ],
+          "average": 27.3
+        },
+        "timing": {
+          "aps": 0.8268000000000001,
+          "attackTime": 1.209482341557813,
+          "displayAPS": 0.83
+        },
+        "exact": false,
+        "tooltipDPS": 22.659
+      },
+      {
+        "support": false,
+        "mode": "projectiles",
+        "tip": {
+          "ranges": {
+            "physical": [
+              0,
+              0
+            ],
+            "fire": [
+              1,
+              3
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              14,
+              29
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            15,
+            32
+          ],
+          "average": 24.675
+        },
+        "timing": {
+          "aps": 1.3780000000000001,
+          "attackTime": 0.7256894049346879,
+          "displayAPS": 1.38
+        },
+        "exact": true,
+        "tooltipDPS": 34.0515
+      },
+      {
+        "support": true,
+        "mode": "base",
+        "tip": {
+          "ranges": {
+            "physical": [
+              4,
+              6
+            ],
+            "fire": [
+              1,
+              4
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              14,
+              30
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            19,
+            40
+          ],
+          "average": 30.975
+        },
+        "timing": {
+          "aps": 1.5847,
+          "attackTime": 0.6310342651605982,
+          "displayAPS": 1.58
+        },
+        "exact": true,
+        "tooltipDPS": 48.94050000000001
+      },
+      {
+        "support": true,
+        "mode": "ready",
+        "tip": {
+          "ranges": {
+            "physical": [
+              4,
+              6
+            ],
+            "fire": [
+              1,
+              4
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              14,
+              30
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            19,
+            40
+          ],
+          "average": 30.975
+        },
+        "timing": {
+          "aps": 0.8268000000000001,
+          "attackTime": 1.209482341557813,
+          "displayAPS": 0.83
+        },
+        "exact": false,
+        "tooltipDPS": 25.70925
+      },
+      {
+        "support": true,
+        "mode": "projectiles",
+        "tip": {
+          "ranges": {
+            "physical": [
+              0,
+              0
+            ],
+            "fire": [
+              1,
+              4
+            ],
+            "cold": [
+              0,
+              0
+            ],
+            "lightning": [
+              17,
+              34
+            ],
+            "chaos": [
+              0,
+              0
+            ]
+          },
+          "total": [
+            18,
+            38
+          ],
+          "average": 29.400000000000002
+        },
+        "timing": {
+          "aps": 1.3780000000000001,
+          "attackTime": 0.7256894049346879,
+          "displayAPS": 1.38
+        },
+        "exact": true,
+        "tooltipDPS": 40.572
+      }
+    ]
   }
 }
