@@ -122,7 +122,15 @@ export function resolveItemArt(item){
  const exact=candidates.filter(r=>r.names.some(n=>norm(n)===(base||name)));
  if(exact.length===1)return exact[0];
  if(!magic||base)return null;
- // Magic names carry affixes in the clipboard. Match whole words; reject ambiguity.
- const matches=candidates.filter(r=>r.names.some(n=>(' '+name+' ').includes(' '+norm(n)+' ')));
+ // A partial base-name match could display the wrong art for a different base.
+ // Only accept verified full magic names until a complete localized base index is available.
+ const aliases=new Map([
+ ['рассекающий ржавый длинный меч впитывания','ржавый длинный меч'],
+ ['терновая ржавая кираса облака','ржавая кираса'],
+ ['теневой потрепанный капюшон тюленя','потрепанный капюшон']
+ ]);
+ const verifiedBase=aliases.get(name);
+ if(!verifiedBase)return null;
+ const matches=candidates.filter(r=>r.names.some(n=>norm(n)===verifiedBase));
  return matches.length===1?matches[0]:null;
 }
