@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
-const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{stdio:'ignore'});
+const server=spawn(process.execPath,['scripts/serve.mjs'],{stdio:'ignore'});
 let browser;
 try{
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/index.html')).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
@@ -39,6 +39,17 @@ try{
  await page.reload();await page.waitForFunction(()=>document.querySelector('#clipboard').value.includes('Меч'));
  await page.goto(base+'/planner.html');await page.locator('#gearWeapon option').nth(1).waitFor({state:'attached'});
  await page.selectOption('#gearWeapon','set1main');assert.equal(await page.locator('#physicalMin').inputValue(),'80');assert.equal(await page.locator('#lightningMax').inputValue(),'18');
+ await page.goto(base+'/tree.html?node=59915');
+ await page.waitForFunction(()=>document.querySelector('#node').textContent.startsWith('ID 59915'));
+ await page.locator('#toggle').click();assert.equal(await page.locator('#points').textContent(),'1 / 120');
+ await page.goto(base+'/planner.html');await page.locator('#skill option').first().waitFor({state:'attached'});
+ await page.selectOption('#skill','cyclone');await page.selectOption('#level','20');
+ await page.locator('#useTree').check();
+ await page.waitForFunction(()=>document.querySelector('#treeStatus').textContent.includes('Increased +10%'));
+ assert.match(await page.locator('#result').textContent(),/61,6 DPS модели/);
+ await page.locator('#useTree').uncheck();
+ assert.match(await page.locator('#result').textContent(),/56 DPS модели/);
+ const forbidden=await page.request.get(base+'/.git/config');assert.equal(forbidden.status(),404);
  assert.deepEqual(errors,[]);
  console.log('Browser smoke test passed');
 }finally{await browser?.close();server.kill()}

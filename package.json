@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "sync:tree": "node scripts/sync-tree.mjs"
+    "sync:tree": "node scripts/sync-tree.mjs",
+    "start": "node scripts/serve.mjs"
   },
   "engines": {
     "node": ">=20"
