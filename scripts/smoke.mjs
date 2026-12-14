@@ -114,11 +114,29 @@ try{
  await page.locator('#search').fill('59915');
  await page.locator('#search').press('Enter');
  assert.match(await page.locator('#nodeStats').textContent(),/ID 59915/);
+ // Inspect a real passive just by hovering its centered canvas position.
+ const canvas=page.locator('#canvas'),bounds=await canvas.boundingBox();
+ await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+ await page.waitForFunction(()=>document.querySelector('#treeTooltip').dataset.node==='59915'&&!document.querySelector('#treeTooltip').hidden);
+ assert.match(await page.locator('#treeTooltip').textContent(),/10% increased Attack Damage/);
+ await page.locator('#treePath button').first().click();
+ assert.match(await page.locator('#nodeStats').textContent(),/ID 44605/);
+ assert.equal(await page.locator('#points').textContent(),'Распределено 5 / 5');
+ await page.locator('#showTreePath').uncheck();
+ assert.equal(await canvas.getAttribute('data-path-edges'),'0');
+ await page.locator('#showTreePath').check();
+
  if(existsSync('data/generated/tree-art')){
   await page.waitForFunction(()=>Number(document.querySelector('#canvas').dataset.drawnIcons)>0);
  }
  await page.locator('#search').press('Escape');
  assert.equal(await page.locator('#matches button').count(),0);
+ await page.selectOption('#profile','default');
+ await page.locator('#treePath button[data-node="44605"]').click();
+ assert.equal(await page.locator('#points').textContent(),'Распределено 0 / 5');
+ assert.equal(await canvas.getAttribute('data-path-edges'),'5');
+ await page.selectOption('#profile',await page.locator('#profile option').evaluateAll(options=>options.find(o=>o.textContent.includes('копия'))?.value));
+
 
  await page.locator('[data-tab="compare"]').click();
  const active=await page.locator('#profile').inputValue();

@@ -7,7 +7,7 @@ const revision=JSON.parse(await readFile(new URL('../data/sources/passive-tree.j
 if(revision!==manifest.commit)throw Error('The atlas and tree must be pinned to the same commit');
 const args=process.argv.slice(2);
 if(args.length&&!(args.length===2&&args[0]==='--from'))throw Error('Usage: sync-tree-art.mjs [--from PATH_TO_EXPORT_ASSETS]');
-const files=['skills.json','skills.webp','skills-disabled.json','skills-disabled.webp'];
+const files=Object.keys(manifest.files);
 const output=await Promise.all(files.map(async name=>{
   const [size,sha]=manifest.files[name];
   const dest=localAtlasUrl(manifest.commit,name);

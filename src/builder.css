@@ -118,3 +118,40 @@ canvas{width:100%;height:100%;display:block;touch-action:none}.tools{position:ab
 .skill-settings{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
 .skill-settings summary{cursor:pointer;color:#dbc4a1}
 .skill-note{font-size:13px}
+
+/* Passive tree: compact navigation beside the canvas, like a leveling guide. */
+.tree-workbench{display:grid;grid-template-columns:clamp(210px,21vw,270px) minmax(0,1fr);align-items:start;gap:0;border:1px solid #494033;border-radius:6px;overflow:hidden;background:#0d0e0e}
+.tree-progression,.tree-map{min-width:0}
+.tree-progression{background:#121313;border-right:1px solid #393127;max-height:calc(68vh + 36px);min-height:180px;display:flex;flex-direction:column}
+.path-heading{padding:10px 12px 8px;border-bottom:1px solid #2e2822}
+.path-heading h2{margin:0;font:650 15px/1.3 system-ui,sans-serif;color:#f0d7ac}
+.path-heading p,.path-settings{margin:3px 0 0;color:#a89d90;font-size:12px}
+.path-settings{padding:6px 12px}
+.path-settings label{display:flex;gap:7px;align-items:center;color:#c9bbae}
+.path-settings input[type=checkbox]{width:15px;height:15px;margin:0}
+.tree-path-list{margin:0;padding:4px 5px 8px;list-style:none;overflow:auto;scrollbar-color:#54453b #151515}
+.tree-path-list li+li{margin-top:3px}
+.path-step{position:relative;display:grid;grid-template-columns:20px 30px minmax(0,1fr);align-items:center;gap:6px;width:100%;border:1px solid transparent;border-radius:4px;background:transparent;text-align:left;padding:4px 5px;line-height:1.26;min-height:43px}
+.path-step.active{border-color:#765b36;background:#2b231a}
+.path-step .step-number{color:#a39786;font-size:11px;text-align:right}
+.path-step .step-art{display:block;width:28px;height:28px;align-self:center}
+.path-step .step-name{display:block;color:#ede0ca;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.path-step .step-cost{display:block;margin-top:3px;color:#aca28e;font-size:11px}
+#pathNote{margin:0;padding:7px 12px 10px;border-top:1px solid #2c2622;font-size:11px}
+.tree-workbench .treeview{border:0;border-radius:0;height:min(68vh,750px);min-height:360px;background:#0b0d0f}
+.tree-tools{left:auto;top:auto;bottom:10px;right:10px;pointer-events:none;justify-content:flex-end}
+.tree-tools button{pointer-events:auto;font-size:12px;min-height:30px;background:#181919eb;padding:4px 8px;box-shadow:0 2px 6px #0008}
+.treeview #points{position:absolute;left:8px;top:7px;pointer-events:none;margin:0;font-size:12px;padding:4px 7px;background:#121313e8;color:#e8c98f;border:1px solid #584732;border-radius:3px}
+.tree-tooltip{position:absolute;z-index:3;pointer-events:none;min-width:130px;max-width:min(300px,95%);color:#e9dfd0;background:#111012;border:1px solid #816744;box-shadow:0 5px 20px #000b;padding:8px 11px;text-align:center;border-radius:3px;font-size:13px;line-height:1.35}
+.tree-tooltip strong{display:block;font:600 16px/1.3 Georgia,serif;color:#edca85}
+.tree-tooltip .tooltip-type{display:block;font-size:11px;color:#afa28c}
+.tree-tooltip p{margin:6px 0 0;border-top:1px solid #4b3b2e;padding-top:6px;white-space:pre-line}
+.tree-inspector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid #383027;padding:10px 12px;background:#121213}
+.tree-inspector h3{margin:0}
+.tree-inspector button{min-height:33px;padding:4px 8px;font-size:12px}
+.tree-credit{display:block;padding:6px 12px;font-size:11px}
+@media(max-width:860px){.tree-workbench{grid-template-columns:minmax(0,1fr)}.tree-progression{grid-row:2;border-right:0;border-top:1px solid #393127;max-height:340px}.tree-workbench .treeview{height:56vh;min-height:280px}}
+@media(max-width:560px){.tree-inspector{grid-template-columns:minmax(0,1fr)}}
+.tree-toolbar{grid-template-columns:minmax(85px,145px) minmax(100px,165px) minmax(140px,1fr) max-content}
+@media(min-width:861px) and (max-width:1090px){.tree-toolbar{grid-template-columns:minmax(95px,1fr) minmax(95px,1fr)}}
+@media(max-width:620px){.tree-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tree-toolbar>label:first-child{grid-column:auto}.tree-toolbar .tree-search{grid-column:1/2}.tree-search-nav{justify-self:end}}

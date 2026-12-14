@@ -1,5 +1,7 @@
 import {checkEquippedItem} from './store/item-slot-rules.mjs';
-import {loadTreeAtlas,drawTreeIcon} from './tree/atlas.mjs';
+import {loadTreeAtlas,drawTreeIcon,drawTreeFrame} from './tree/atlas.mjs';
+import {graphEdges,edgeId,closestPassive} from './tree/canvas-geometry.mjs';
+import {buildTreeProgression} from './tree/progression.mjs';
 import {findPassiveNodes,plainPassive} from './tree/search.mjs';
 import {skillArt} from './data/skill-art.mjs';
 import {renderSkillCards} from './ui/skill-cards.mjs';
@@ -16,6 +18,7 @@ const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const a=document.crea
 const catalog=await fetch('./data/catalog.json').then(r=>r.json()),{raw,manifest}=await readPinnedTree();
 let data;try{data=loadWorkspace(manifest,catalog)}catch(e){report(e.message);throw e}
 let treeAtlas,atlasRequest,treeMatches=[],matchIds=new Set(),currentMatch=-1;
+let treeEdges=[],progression,pathChoice=null,pathScope='',activePathEdges=new Set(),activePathNodes=new Set(),hoverId=null;
 let p,graph,focus,slot='set1main',libraryId='',tab='progress',query='',scale=.15,ox=0,oy=0,W=0,H=0,drag=null;
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const labels={set1main:'Комплект 1 · осн.',set1off:'Комплект 1 · доп.',set2main:'Комплект 2 · осн.',set2off:'Комплект 2 · доп.',set3main:'Комплект 3 · осн.',set3off:'Комплект 3 · доп.',helmet:'Шлем',body:'Нагрудник',gloves:'Перчатки',boots:'Сапоги',belt:'Пояс',amulet:'Амулет',ring1:'Кольцо 1',ring2:'Кольцо 2',charm1:'Оберег 1',charm2:'Оберег 2',charm3:'Оберег 3',flaskLife:'Флакон здоровья',flaskMana:'Флакон маны'};
@@ -23,11 +26,11 @@ const skillNames={'charged-slash':'Заряженный разрез · Charged 
 const plain=plainPassive;
 const select=(id,arr,value)=>{const s=$(id);s.replaceChildren();for(const [v,t] of arr){const o=el('option',t);o.value=v;s.append(o)}s.value=arr.some(([v])=>String(v)===String(value))?String(value):String(arr[0]?.[0]??'');};
 const persist=()=>{try{saveWorkspace(data,catalog);report('Сохранено локально · '+p.name);return true}catch(e){report('Не сохранено: '+e.message);return false}};
-const commit=()=>{persist();metrics();renderRoutes();compare();select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);if(tab==='gear')renderLibraryComparison()};
+const commit=()=>{persist();metrics();renderRoutes();compare();select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);if(tab==='gear')renderLibraryComparison();if(tab==='tree'){renderTreePath();draw();}};
 const safeGraph=x=>buildGraph(raw,x.classIndex);
 function validateAll(next){if(next.treeCommit!==manifest.commit)throw Error('Другая версия дерева');for(const q of next.profiles)if(!restoreSelection(safeGraph(q),q.nodes,q.budget))throw Error('Разорванное дерево: '+q.name);return next}
-function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
-function show(t){tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;draw()}).catch(()=>{});resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
+function activate(){p=data.profiles.find(x=>x.id===data.active);graph=safeGraph(p);treeEdges=graphEdges(graph,raw.nodes);if(!restoreSelection(graph,p.nodes,p.budget))throw Error('Разорванное дерево профиля');focus=graph.start;select('profile',data.profiles.map(x=>[x.id,x.name]),p.id);select('version',data.profiles.map(x=>[x.id,x.name+' · '+(catalog.builds.find(b=>b.id===x.build)?.stages.find(t=>t.id===x.stage)?.label||x.stage)]),p.id);select('klass',raw.classes.map((c,i)=>[i,c.name]),p.classIndex);$('delete').disabled=data.profiles.length===1;select('build',catalog.builds.map(b=>[b.id,b.name]),p.build);$('budget').value=p.budget;$('notes').value=p.notes;setStages();renderGuide();renderGear();renderSkills();search();if(tab==='tree')renderTreePath();center(graph.nodes.get(graph.start),.16);treeInfo();metrics();select('other',data.profiles.filter(x=>x.id!==p.id).map(x=>[x.id,x.name]),$('other').value);compare();persist()}
+function show(t){hideTreeTooltip();tab=t;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('active',b.dataset.tab===t);if(t==='tree'){atlasRequest??=loadTreeAtlas().then(value=>{treeAtlas=value;if(tab==='tree')renderTreePath();draw()}).catch(()=>{});renderTreePath();resize();center(graph.nodes.get(focus)||graph.nodes.get(graph.start),Math.max(scale,.12));treeInfo()}}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.tab);
 function newId(){return 'p_'+crypto.randomUUID().replaceAll('-','')}
 $('profile').onchange=()=>{data.active=$('profile').value;activate()};$('version').onchange=()=>{data.active=$('version').value;activate()};
@@ -40,9 +43,9 @@ $('demo').onclick=async()=>{try{const d=await fetch('./data/presets/verified-sta
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='poe2-builds.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('import').onchange=async()=>{try{const f=$('import').files[0];if(!f)return;if(f.size>8000000)throw Error('Файл слишком большой');const next=validateAll(validateWorkspace(JSON.parse(await f.text()),slots,catalog.skills));if(confirm('Заменить все профили билдов?')){saveWorkspace(next,catalog);data=next;activate()}}catch(e){report(e.message)}finally{$('import').value=''}};
 function currentGuide(){return catalog.builds.find(x=>x.id===p.build)}
-function setStages(){const b=currentGuide();if(!b.stages.some(s=>s.id===p.stage))p.stage=b.stages[0].id;select('stage',b.stages.map(s=>[s.id,s.label]),p.stage)}
+function setStages(){const b=currentGuide();if(!b.stages.some(s=>s.id===p.stage))p.stage=b.stages[0].id;const options=b.stages.map(s=>[s.id,s.label]);select('stage',options,p.stage);select('treeStage',options,p.stage)}
 function renderGuide(){const b=currentGuide(),s=b.stages.find(x=>x.id===p.stage),box=$('guide');box.replaceChildren(el('p',b.warning,'warn'),el('h3',s.level),el('p',s.play),el('p',s.gear));for(const name of s.skills){const k=p.build+':'+p.stage+':'+name,l=el('label',undefined,'check'),c=el('input');c.type='checkbox';c.checked=p.checked.includes(k);c.onchange=()=>{p.checked=p.checked.filter(x=>x!==k);if(c.checked)p.checked.push(k);persist()};l.append(c,el('span',skillNames[Object.keys(skillNames).find(id=>catalog.skills.find(s=>s.id===id)?.name===name)]||name));box.append(l)}for(const s2 of s.supports||[])box.append(el('p',s2.skill+': '+s2.names.join(', ')));const a=el('a','Исходный гайд');a.href=catalog.sources[s.source];a.target='_blank';a.rel='noopener';box.append(a);$('priority').replaceChildren();for(const [k,v] of Object.entries(catalog.gear)){const c=el('div',undefined,'card');c.append(el('strong',labels[k]||({weapon:'Оружие',rings:'Кольца'})[k]||k),el('p',v.join(' · ')));$('priority').append(c)}renderRoutes()}
-$('build').onchange=()=>{p.build=$('build').value;setStages();renderGuide();renderGearPriority();commit()};$('stage').onchange=()=>{p.stage=$('stage').value;renderGuide();renderGearPriority();commit()};
+$('build').onchange=()=>{p.build=$('build').value;setStages();renderGuide();renderGearPriority();commit()};function changeStage(e){p.stage=e.target.value;setStages();renderGuide();renderGearPriority();commit()}$('stage').onchange=changeStage;$('treeStage').onchange=changeStage;
 $('budget').onchange=()=>{const v=Number($('budget').value);if(!Number.isInteger(v)||v<p.nodes.length||v>300||v<0){$('budget').value=p.budget;report('Лимит должен быть не меньше выбранных очков');return}p.budget=v;treeInfo();commit()};
 $('notes').onchange=()=>{p.notes=$('notes').value.slice(0,10000);persist()};
 function renderRoutes(){if(!graph)return;const s=currentGuide().stages.find(x=>x.id===p.stage);const box=$('routes');box.replaceChildren();if(p.classIndex!==3){box.append(el('p','Рекомендации рассчитаны для дуэлянта.','warn'));return}const starter={name:'Guts and Glory',ids:['44605']};const groups=s.treeGroup==='late'?['early','middle','late']:s.treeGroup==='middle'?['early','middle']:['early'];const targets=[starter,...groups.flatMap(k=>catalog.targets[k]||[])];const routes=suggestTargets(graph,new Set(p.nodes),targets,p.budget);for(const r of routes.slice(0,12)){const row=el('div',undefined,'card route'),b=el('button',r.fits?'Добавить путь':'Посмотреть');b.onclick=()=>{if(r.fits){p.nodes=[...p.nodes,...r.route];commit()}focus=r.id;show('tree');center(graph.nodes.get(focus),.17);treeInfo()};row.append(el('span',r.name+' · '+r.route.length+' очк.'+(r.fits?'':' · не хватает очков')),b);box.append(row)}if(!routes.length)box.append(el('p','Нет доступных подтверждённых целей.'))}
@@ -156,6 +159,74 @@ function metrics(){const box=$('metrics');$('buildName').textContent=p.name+' ·
 function compare(){const other=data.profiles.find(x=>x.id===$('other').value),box=$('comparison');box.replaceChildren();if(!other){box.append(el('p','Нужен второй профиль.'));return}const a=evaluation(p),b=evaluation(other);box.append(el('p',p.name+': '+(a.error||fmt(a.result.d.dps)+' DPS модели')),el('p',other.name+': '+(b.error||fmt(b.result.d.dps)+' DPS модели')));if(a.result&&b.result){const same=['skill','level','mode','support','hits','hit','wcStage','auto','crit','more','increased','extraSpeed','cycle'].every(k=>p[k]===other[k]);box.append(el('p',same?'Сценарии совпадают.':'Сценарии различаются; процент прироста не выводится.',same?'good':'warn'));if(same&&a.result.d.dps>0)box.append(el('strong','Разница B к A: '+fmt((b.result.d.dps/a.result.d.dps-1)*100)+'%'))}}
 $('other').onchange=compare;
 $('klass').onchange=()=>{if(p.nodes.length&&!confirm('Сменить класс и очистить его дерево?')){$('klass').value=p.classIndex;return}p.classIndex=Number($('klass').value);p.nodes=[];activate()};
+const passiveKinds={start:'Старт класса',keystone:'Ключевая пассивка',notable:'Значимая пассивка',socket:'Гнездо самоцвета',attribute:'Характеристика',normal:'Пассивное умение'};
+const project=n=>[n.x*scale+ox,n.y*scale+oy];
+function hideTreeTooltip(){hoverId=null;$('treeTooltip').hidden=true;}
+function showTreeTooltip(n,x,y){
+ if(!n){hideTreeTooltip();return;}
+ const box=$('treeTooltip');
+ if(hoverId!==n.id){
+  const stats=n.stats.map(plain).join('\n');
+  box.replaceChildren(el('strong',plain(n.name)),el('small',passiveKinds[n.kind]||'Пассивка','tooltip-type'),el('p',stats||'В официальных данных у этого узла нет отдельного описания.'));
+  box.dataset.node=n.id;hoverId=n.id;
+ }
+ box.hidden=false;
+ const left=x+box.offsetWidth+15>W?x-box.offsetWidth-12:x+12;
+ const top=y+box.offsetHeight+15>H?y-box.offsetHeight-12:y+12;
+ box.style.left=Math.max(2,Math.min(W-box.offsetWidth-2,left))+'px';
+ box.style.top=Math.max(2,Math.min(H-box.offsetHeight-2,top))+'px';
+}
+function renderTreePath(){
+ progression=buildTreeProgression(graph,p,catalog);
+ const scope=p.id+'|'+p.build+'|'+p.stage+'|'+graph.classIndex;
+ if(scope!==pathScope){pathScope=scope;pathChoice=null;}
+ if(!progression.steps.some(x=>x.id===pathChoice))pathChoice=(progression.steps.find(x=>!x.allocated)||progression.steps.at(-1))?.id??null;
+ $('pathStage').textContent=progression.stageLabel;
+ const box=$('treePath'),oldFocus=box.contains(document.activeElement)?document.activeElement.dataset.node:null;
+ box.replaceChildren();
+ for(const [i,step] of progression.steps.entries()){
+  const n=graph.nodes.get(step.id),button=el('button',undefined,'path-step');
+  button.type='button';button.dataset.node=step.id;
+  const thumb=el('canvas',undefined,'step-art');thumb.width=thumb.height=56;thumb.setAttribute('aria-hidden','true');
+  const g=thumb.getContext('2d');g.scale(2,2);
+  drawPassive(g,n,step.allocated,14,14,10);
+  const details=el('span'),cost=step.allocated?'Выбрано · '+step.totalPoints+' всего':step.includedEarlier?'По предыдущему пути · '+step.totalPoints+' всего':'+'+step.cost+' · '+step.totalPoints+' всего'+(step.fits?'':' · позже');
+  details.append(el('span',plain(n.name||step.name),'step-name'),el('span',cost,'step-cost'));
+  button.append(el('span',String(i+1),'step-number'),thumb,details);
+  button.onclick=()=>{
+   pathChoice=step.id;updatePathHighlight();hideTreeTooltip();
+   focus=n.id;
+   const segment=[step.anchor,...step.route].map(id=>graph.nodes.get(id)).filter(Boolean);
+   if(segment.length>1){
+    const xs=segment.map(v=>v.x),ys=segment.map(v=>v.y),dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys);
+    const fit=Math.min(.29,(W-70)/Math.max(dx,1),(H-70)/Math.max(dy,1));
+    center({x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2},Math.max(.034,fit));
+   }else center(n,Math.max(scale,.16));
+   treeInfo();
+  };
+  const row=el('li');row.append(button);box.append(row);
+ }
+ const n=progression.unresolved.length;
+ $('pathNote').textContent=progression.reason+(n?' Не включено непроверенных целей: '+n+'.':'');
+ updatePathHighlight();
+ if(oldFocus)box.querySelector('[data-node="'+oldFocus+'"]')?.focus({preventScroll:true});
+}
+function updatePathHighlight(){
+ activePathEdges=new Set();activePathNodes=new Set();
+ for(const button of $('treePath').querySelectorAll('button')){
+  const current=button.dataset.node===pathChoice;button.classList.toggle('active',current);button.setAttribute('aria-current',String(current));
+ }
+ if(!$('showTreePath').checked||!pathChoice)return;
+ for(const step of progression?.steps||[]){
+  let prev=step.anchor;
+  for(const node of step.route){
+   if(prev){activePathEdges.add(edgeId(prev,node));activePathNodes.add(prev);}
+   activePathNodes.add(node);prev=node;
+  }
+  if(step.id===pathChoice){activePathNodes.add(step.id);break;}
+ }
+}
+$('showTreePath').onchange=()=>{updatePathHighlight();draw();};
 function treeInfo(){$('points').textContent='Распределено '+p.nodes.length+' / '+p.budget;const n=graph.nodes.get(focus);$('nodeName').textContent=n?plain(n.name):'Пассивка';$('nodeStats').textContent=n?'ID '+n.id+'\n'+n.stats.map(plain).join('\n'):'';$('allocate').disabled=!n||n.id===graph.start;$('allocate').textContent=p.nodes.includes(focus)?'Убрать очко':'Распределить';const route=shortestRoute(graph,new Set(p.nodes),focus);$('route').disabled=!route?.length||route.length+p.nodes.length>p.budget;$('route').textContent=route?.length?'Добавить путь ('+route.length+')':'Добавить путь';draw()}
 $('allocate').onclick=()=>{const r=toggleNode(graph,new Set(p.nodes),focus,p.budget);if(!r.ok){report(r.reason);return}p.nodes=[...r.selected];treeInfo();commit()};
 $('route').onclick=()=>{const r=shortestRoute(graph,new Set(p.nodes),focus);if(r&&r.length+p.nodes.length<=p.budget){p.nodes.push(...r);treeInfo();commit()}};
@@ -189,42 +260,74 @@ $('nextMatch').onclick=()=>moveMatch(currentMatch+1);
 document.addEventListener('keydown',e=>{if(tab==='tree'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('search').focus();$('search').select()}});
 function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe(canvas);
-function center(n,s){if(!n)return;scale=s;ox=W/2-n.x*scale;oy=H/2-n.y*scale;draw()}
+function center(n,s){if(!n)return;hideTreeTooltip();scale=s;ox=W/2-n.x*scale;oy=H/2-n.y*scale;draw()}
 function rad(n){return Math.max(2,Math.min(13,(n.kind==='start'?95:n.kind==='keystone'?75:n.kind==='notable'?55:35)*scale))}
+function drawPassive(context,n,allocated,x,y,r){
+ context.beginPath();context.arc(x,y,r,0,Math.PI*2);context.fillStyle=allocated?'#725737':n.kind==='keystone'?'#514238':n.kind==='notable'?'#39464a':'#25313b';context.fill();
+ const hasArt=r>=3.8&&drawTreeIcon(context,treeAtlas,n.icon,allocated,x,y,r*.92,n.kind);
+ const framed=r>=3.8&&drawTreeFrame(context,treeAtlas,n.kind,allocated,x,y,r*1.35);
+ if(!framed){context.lineWidth=Math.max(.6,r*.11);context.strokeStyle=allocated?'#c29754':n.kind==='notable'?'#837257':'#585b53';context.stroke();}
+ if(!hasArt&&r>=3.8){
+  context.beginPath();context.arc(x,y,Math.max(1,r*.25),0,Math.PI*2);
+  context.fillStyle=allocated?'#e1ba76':'#9b8c72';context.fill();
+ }
+ return hasArt;
+}
 function draw(){
  if(!graph||!W||!H)return;
  const background=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)/8,W/2,H/2,Math.max(W,H)/1.4);
- background.addColorStop(0,'#1b2020');background.addColorStop(1,'#0e1114');ctx.fillStyle=background;ctx.fillRect(0,0,W,H);
- const active=new Set([graph.start,...p.nodes]),pos=n=>[n.x*scale+ox,n.y*scale+oy];
- for(const on of [false,true]){
+ background.addColorStop(0,'#1a1b19');background.addColorStop(1,'#0b0c0d');ctx.fillStyle=background;ctx.fillRect(0,0,W,H);
+ const active=new Set([graph.start,...p.nodes]);
+ for(const tier of ['base','path','selected']){
   ctx.beginPath();
-  for(const [id,n] of graph.nodes)for(const to of n.links){
-   if(id>=to||(active.has(id)&&active.has(to))!==on)continue;
-   const [x,y]=pos(n),[a,b]=pos(graph.nodes.get(to));
-   if((x<-20&&a<-20)||(x>W+20&&a>W+20)||(y<-20&&b<-20)||(y>H+20&&b>H+20))continue;
-   ctx.moveTo(x,y);ctx.lineTo(a,b);
+  for(const edge of treeEdges){
+   const {a,b,arc,key}=edge,on=active.has(a.id)&&active.has(b.id);
+   if((on?'selected':activePathEdges.has(key)?'path':'base')!==tier)continue;
+   const [x,y]=project(a),[nx,ny]=project(b);
+   if(arc){
+    const cx=arc.cx*scale+ox,cy=arc.cy*scale+oy,r=arc.r*scale;
+    if(cx+r<-24||cy+r<-24||cx-r>W+24||cy-r>H+24)continue;
+    ctx.moveTo(cx+Math.cos(arc.start)*r,cy+Math.sin(arc.start)*r);
+    ctx.arc(cx,cy,r,arc.start,arc.end,arc.ccw);
+   }else{
+    if((x<-20&&nx<-20)||(x>W+20&&nx>W+20)||(y<-20&&ny<-20)||(y>H+20&&ny>H+20))continue;
+    ctx.moveTo(x,y);ctx.lineTo(nx,ny);
+   }
   }
-  ctx.strokeStyle=on?'#e7bb67':'#394446';ctx.lineWidth=on?2:1;ctx.stroke();
+  ctx.strokeStyle=tier==='selected'?'#d7ad62':tier==='path'?'#78b9d1':'#413b30';
+  ctx.lineWidth=tier==='base'?1:tier==='path'?2:2.2;ctx.stroke();
  }
  let drawnIcons=0;
  for(const [id,n] of graph.nodes){
-  const [x,y]=pos(n);if(x<-20||y<-20||x>W+20||y>H+20)continue;
-  const r=rad(n),isActive=active.has(id),isMatch=matchIds.has(id),focused=id===focus;
-  ctx.globalAlpha=query&&!isMatch&&!focused&&!isActive ? .38 : 1;
-  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=isActive?'#725737':n.kind==='keystone'?'#514238':n.kind==='notable'?'#39464a':'#263339';ctx.fill();
-  if(r>=4&&drawTreeIcon(ctx,treeAtlas,n.icon,isActive,x,y,r*1.10))drawnIcons++;
+  const [x,y]=project(n);if(x<-24||y<-24||x>W+24||y>H+24)continue;
+  const r=rad(n),isActive=active.has(id),isMatch=matchIds.has(id),focused=id===focus,onRoute=activePathNodes.has(id);
+  ctx.globalAlpha=query&&!isMatch&&!focused&&!isActive&&!onRoute ? .38 : 1;
+  if(drawPassive(ctx,n,isActive,x,y,r))drawnIcons++;
   ctx.globalAlpha=1;
-  if(isMatch||focused||isActive){
-   ctx.beginPath();ctx.arc(x,y,r+(isMatch?2:1),0,Math.PI*2);
-   ctx.strokeStyle=focused?'#fff0c2':isMatch?'#7ceab8':'#e5b66b';ctx.lineWidth=isMatch||focused?2:1;ctx.stroke();
+  if(isMatch||focused||onRoute&&!isActive){
+   ctx.beginPath();ctx.arc(x,y,r+2,0,Math.PI*2);
+   ctx.strokeStyle=focused?'#fff0c2':isMatch?'#7ceab8':'#78b9d1';ctx.lineWidth=isMatch||focused?1.8:1.05;ctx.stroke();
   }
  }
  canvas.dataset.drawnIcons=String(drawnIcons);
+ canvas.dataset.pathEdges=String(activePathEdges.size);
 }
-function zoom(f,x=W/2,y=H/2){const n=Math.max(.012,Math.min(.8,scale*f));ox=x-(x-ox)*n/scale;oy=y-(y-oy)*n/scale;scale=n;draw()}
+function zoom(f,x=W/2,y=H/2){hideTreeTooltip();const n=Math.max(.012,Math.min(.8,scale*f));ox=x-(x-ox)*n/scale;oy=y-(y-oy)*n/scale;scale=n;draw()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)};
-canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,ox,oy,moved:false};canvas.setPointerCapture(e.pointerId)};
-canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;if(drag.moved){ox=drag.ox+dx;oy=drag.oy+dy;draw()}};
-canvas.onpointercancel=()=>drag=null;canvas.onpointerup=e=>{if(!drag)return;const moved=drag.moved;drag=null;if(moved)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,dist=Infinity;for(const [id,n] of graph.nodes){const d=Math.hypot(n.x*scale+ox-x,n.y*scale+oy-y);if(d<=rad(n)+5&&d<dist){best=id;dist=d}}if(best){focus=best;treeInfo()}};
+canvas.onpointerdown=e=>{hideTreeTooltip();drag={x:e.clientX,y:e.clientY,ox,oy,moved:false};canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{
+ if(!drag){const bounds=canvas.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;showTreeTooltip(closestPassive(graph,x,y,project,rad),x,y);return;}
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;
+ if(drag.moved){hideTreeTooltip();ox=drag.ox+dx;oy=drag.oy+dy;draw();}
+};
+canvas.onpointerleave=hideTreeTooltip;
+canvas.onpointercancel=()=>{drag=null;hideTreeTooltip()};
+canvas.onpointerup=e=>{
+ if(!drag)return;
+ const moved=drag.moved;drag=null;if(moved)return;
+ const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ const n=closestPassive(graph,x,y,project,rad);
+ if(n){focus=n.id;treeInfo();showTreeTooltip(n,x,y);}
+};
 $('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('home').onclick=()=>center(graph.nodes.get(graph.start),.16);$('fit').onclick=()=>{const a=[...graph.nodes.values()],xs=a.map(n=>n.x),ys=a.map(n=>n.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);center({x:(minX+maxX)/2,y:(minY+maxY)/2},Math.min((W-40)/(maxX-minX),(H-40)/(maxY-minY)))};
 activate();show('progress');
